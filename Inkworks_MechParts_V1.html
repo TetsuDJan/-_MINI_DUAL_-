@@ -23,7 +23,7 @@ button.chip:disabled{background:transparent;border:1px dashed var(--line);color:
 .sw.on{border-color:#fff}
 #status{background:var(--panel);border-radius:8px;padding:10px 12px;font:11px/1.7 ui-monospace,Menlo,monospace;color:var(--sub);white-space:pre-wrap}
 </style></head><body>
-<header>Inkworks MechParts V1<small>8단계 · 15종</small></header>
+<header>Inkworks MechParts V1<small>9단계 · 18종</small></header>
 <main>
   <div class="row" id="tabs"></div>
   <div id="stage"><canvas id="cv"></canvas><div class="tag" id="tag"></div></div>
@@ -4279,7 +4279,7 @@ void main() {
  *   helix  : 스프링. r(코일 반경), wire(선 반경), turns, z0, z1
  *   rbox   : 사각(둥근 모서리) 층 쌓기. w·h(가로·세로), r(모서리 반경), layers=[{z0,z1,wall?,bevel?}]
  *            wall이 있으면 테두리 벽만(속 빈 사각 링), 없으면 꽉 찬 판. bevel은 윗모서리 모따기
- *            층마다 w·h 따로 지정 가능, taper는 위로 갈수록 줄어드는 비율(키캡 옆면)
+ *            층마다 w·h·위치(x,y) 따로 지정 가능, taper는 위로 갈수록 줄어드는 비율(키캡 옆면)
  *   compress: 압축되는 부품(스프링·고무 돔). pose의 springTop 또는 scale[id]로 높이 비율
  *   deform  : 눌릴 때 옆으로 퍼지는 비율(고무)   legend: 윗면 인쇄 글자
  *   prism   : (y,z) 단면을 X 방향 폭 w로 밀어낸 형상 (로커 시소 캡)
@@ -4313,6 +4313,14 @@ const MECH_MATERIALS = {
   nickel:           { label:'니켈 도금(와셔·너트·부싱)', color:'#c4c7ca', metalness:1.0, roughness:0.22 },
   rubber_black:     { label:'검정 고무 그립',           color:'#1b1c1d', metalness:0.0, roughness:0.88 },
   carbon_track:     { label:'저항 트랙(카본)',          color:'#2b2a28', metalness:0.0, roughness:0.5 },
+  glass_ar:         { label:'저반사 보호 유리',         color:'#ffffff', metalness:0.0, roughness:0.04, ior:1.52, transmission:0.92, thickness:0.8 },
+  light_guide:      { label:'도광판(투명 아크릴)',      color:'#eef4f2', metalness:0.0, roughness:0.08, ior:1.49, transmission:0.6, thickness:1.6 },
+  lcd_cell:         { label:'액정 셀',                  color:'#20302a', metalness:0.0, roughness:0.3 },
+  scale_plate:      { label:'눈금판(백라이트 투과)',    color:'#efe3c2', metalness:0.0, roughness:0.7 },
+  paint_metal:      { label:'도장 금속(클리어코트)',     color:'#2e343b', metalness:0.2, roughness:0.45, clearcoat:1.0 },
+  paper_a:          { label:'파일 레이어 1',            color:'#ebe5d4', metalness:0.0, roughness:0.85 },
+  paper_b:          { label:'파일 레이어 2',            color:'#d5e0e8', metalness:0.0, roughness:0.85 },
+  paper_c:          { label:'파일 레이어 3',            color:'#dbe8d3', metalness:0.0, roughness:0.85 },
   pc_lens:          { label:'보호 렌즈(폴리카보네이트, 발광색 착색)', color:'#ffffff', metalness:0.0, roughness:0.12, ior:1.58, transmission:0.55, thickness:1.5, clearcoat:0.5, tint:true }
 };
 
@@ -4346,6 +4354,74 @@ const MECH_PARTS = {
         profile:[[0,3.6],[5.5,3.8],[7.0,4.0],[7.6,3.6],[7.8,3.0],[7.8,-1.5],[0,-1.5]] }
     ],
     pose(state){ const s = Math.max(0,Math.min(1,state.press||0)); return { dz:-2.0*s, springTop:-5.4-2.0*s }; }
+  },
+
+  /* ---------- 02 문자 LCD ---------- */
+  '02': {
+    id:'02', name:'문자 LCD', type:'display', light:'backlight', sideAxis:'x',   // 측면 LED → 도광판 → 확산층 → 액정 투과 (OLED식 자체 발광 아님)
+    size:{ w:72, h:20, d:7 },
+    mount:{ hole:'rect', w:72, h:20, r:1.0, pitch:24 },
+    axis:'z', range:{ stroke:0 },
+    lightPower:20, lightZ:-3.7,
+    lcd:{ cols:16, rows:1, text:'INKWORKS MECH 02', cell:{ w:3.3, h:4.6, pitch:3.75 }, screen:{ w:62, h:8.4, z:-1.18 } },
+    variants:{ '시계':{ name:'문자 LCD 시간용', size:{ w:36, h:18, d:7 }, mount:{ hole:'rect', w:36, h:18, r:1.0, pitch:22 },
+      lcd:{ cols:5, rows:1, clock:true, text:'12:34', cell:{ w:4.6, h:6.4, pitch:5.4 }, screen:{ w:28, h:9.6, z:-1.18 } },
+      children:[
+        { id:'02-1', name:'하우징(베젤)', mat:'abs_black_matte', shape:'rbox', ao:true, explode:0,
+          w:36, h:18, r:1.0, layers:[{z0:-6.6, z1:-6.0}, {z0:-6.0, z1:0, wall:3.2}] },
+        { id:'02-2', name:'측면 LED', mat:'led_die', shape:'rbox', emissive:true, explode:8,
+          w:1.0, h:8, r:0.2, at:[-14.2,0], layers:[{z0:-4.6, z1:-2.8}] },
+        { id:'02-3', name:'도광판', mat:'light_guide', shape:'rbox', explode:14,
+          w:29.2, h:11.2, r:0.4, layers:[{z0:-4.6, z1:-2.8}] },
+        { id:'02-4', name:'확산층', mat:'diffuser', shape:'rbox', emissive:true, explode:20,
+          w:29.2, h:11.2, r:0.4, layers:[{z0:-2.7, z1:-2.4}] },
+        { id:'02-5', name:'액정 셀', mat:'lcd_cell', shape:'rbox', explode:26,
+          w:29.2, h:11.2, r:0.4, layers:[{z0:-2.3, z1:-1.2}], screen:true },
+        { id:'02-6', name:'보호 유리', mat:'glass_ar', shape:'rbox', explode:32,
+          w:29.6, h:11.6, r:0.5, layers:[{z0:-0.9, z1:0}] }
+      ] } },
+    demo:{ layout:[ { part:'02', x:0, y:12 }, { part:'02', variant:'시계', x:0, y:-12 } ] },
+    children:[
+      { id:'02-1', name:'하우징(베젤)', mat:'abs_black_matte', shape:'rbox', ao:true, explode:0,
+        w:72, h:20, r:1.0, layers:[{z0:-6.6, z1:-6.0}, {z0:-6.0, z1:0, wall:4.2}] },
+      { id:'02-2', name:'측면 LED', mat:'led_die', shape:'rbox', emissive:true, explode:8,
+        w:1.0, h:8, r:0.2, at:[-31.2,0], layers:[{z0:-4.6, z1:-2.8}] },
+      { id:'02-3', name:'도광판', mat:'light_guide', shape:'rbox', explode:14,
+        w:63.2, h:11.2, r:0.4, layers:[{z0:-4.6, z1:-2.8}] },
+      { id:'02-4', name:'확산층', mat:'diffuser', shape:'rbox', emissive:true, explode:20,
+        w:63.2, h:11.2, r:0.4, layers:[{z0:-2.7, z1:-2.4}] },
+      { id:'02-5', name:'액정 셀', mat:'lcd_cell', shape:'rbox', explode:26,
+        w:63.2, h:11.2, r:0.4, layers:[{z0:-2.3, z1:-1.2}], screen:true },
+      { id:'02-6', name:'보호 유리', mat:'glass_ar', shape:'rbox', explode:32,
+        w:63.6, h:11.6, r:0.5, layers:[{z0:-0.9, z1:0}] }
+    ],
+    pose(state){ return { dz:0 }; }
+  },
+
+  /* ---------- 04 폴더 액추에이터 ---------- */
+  '04': {
+    id:'04', name:'폴더', type:'folder', sideAxis:'x',          // 덮개를 아래로 끌면 앞으로 열림 · 파일을 탭하면 올라옴
+    size:{ w:40, h:30, d:16 },
+    mount:{ hole:'rect', w:40, h:30, r:1.5, pitch:44 },
+    axis:'x', range:{ stroke:0, angle:100 },
+    lid:{ open:100, snap:50, time:180 },                       // 열림 각도 · 놓았을 때 기준 · 이동 시간(ms)
+    lift:4.0,                                                 // 선택한 파일이 올라오는 높이(mm)
+    start:0,
+    children:[
+      { id:'04-1', name:'수납함', mat:'abs_black_matte', shape:'rbox', ao:true, explode:0,
+        w:40, h:30, r:1.5, layers:[{z0:-15, z1:-14.2}, {z0:-14.2, z1:0, wall:0.8}] },
+      { id:'04-2', name:'파일 레이어 1', mat:'paper_a', shape:'rbox', moves:true, pick:0, explode:6,
+        w:36, h:24, r:0.8, layers:[{z0:-10.2, z1:-10.0}, {z0:-10.2, z1:-10.0, w:8, h:4, r:0.8, x:-12, y:13}] },
+      { id:'04-3', name:'파일 레이어 2', mat:'paper_b', shape:'rbox', moves:true, pick:1, explode:10,
+        w:36, h:24, r:0.8, layers:[{z0:-8.2, z1:-8.0}, {z0:-8.2, z1:-8.0, w:8, h:4, r:0.8, x:0, y:13}] },
+      { id:'04-4', name:'파일 레이어 3', mat:'paper_c', shape:'rbox', moves:true, pick:2, explode:14,
+        w:36, h:24, r:0.8, layers:[{z0:-6.2, z1:-6.0}, {z0:-6.2, z1:-6.0, w:8, h:4, r:0.8, x:12, y:13}] },
+      { id:'04-5', name:'경첩', mat:'nickel', shape:'rbox', explode:18,
+        w:30, h:1.3, r:0.6, at:[0,-14.6], layers:[{z0:-1.5, z1:-0.2}] },
+      { id:'04-6', name:'경첩 덮개', mat:'paint_metal', shape:'rbox', moves:true, rot:'x', pivot:[-14.6,-0.75], explode:24,
+        w:39.2, h:29.2, r:1.2, layers:[{z0:-1.5, z1:0, bevel:0.3}] }
+    ],
+    pose(state){ return { dz:0 }; }
   },
 
   /* ---------- 03 슬라이더 (칸 걸림 슬라이드 스위치) ---------- */
@@ -4596,8 +4672,8 @@ const MECH_PARTS = {
     axis:'x', range:{ stroke:0, angle:36 },
     positions:[{ name:'ON', deg:-18 }, { name:'OFF', deg:18 }], start:1,
     variants:{ '3단':{ name:'토글 스위치 3단', positions:[{ name:'ON-A', deg:-18 }, { name:'OFF', deg:0 }, { name:'ON-B', deg:18 }], start:1 } },
-    demo:{ layout:[ { part:'16', x:-10, y:11 }, { part:'07', x:10, y:11, link:{ src:0, pos:0 } },
-                    { part:'16', variant:'3단', x:-10, y:-12 }, { part:'07', x:10, y:-6, link:{ src:2, pos:0 } }, { part:'07', x:10, y:-18, link:{ src:2, pos:2 } } ] },
+    demo:{ layout:[ { part:'16', x:-10, y:11 }, { part:'07', x:10, y:11, link:{ src:0, pos:0 }, aux:true },
+                    { part:'16', variant:'3단', x:-10, y:-12 }, { part:'07', x:10, y:-6, link:{ src:2, pos:0 }, aux:true }, { part:'07', x:10, y:-18, link:{ src:2, pos:2 }, aux:true } ] },
     children:[
       { id:'16-1', name:'본체', mat:'tin_steel', shape:'rbox', ao:true, explode:0,
         w:8, h:13, r:0.6, layers:[{z0:-13, z1:-3.4}] },
@@ -4670,6 +4746,33 @@ const MECH_PARTS = {
         profile:[[0,10.5],[6.2,10.5],[7.0,10.0],[7.5,9.0],[7.8,1.6],[8.3,0.8],[8.3,0.4],[1.6,0.4],[1.6,4.2],[0,4.2]] },
       { id:'18-6', name:'포인터', mat:'abs_white', shape:'rbox', moves:true, rot:'z', explode:20,
         w:1.4, h:6.0, r:0.5, at:[0,3.6], layers:[{z0:10.5, z1:10.8}] }
+    ],
+    pose(state){ return { dz:0 }; }
+  },
+
+  /* ---------- 08 VU 미터 ---------- */
+  '08': {
+    id:'08', name:'VU 미터', type:'meter',                    // 옆 06 페이더 값을 따라 바늘이 움직임 (300ms 탄도성)
+    size:{ w:44, h:34, d:17 },
+    mount:{ hole:'rect', w:44, h:34, r:1.5, pitch:48 },
+    axis:'z', range:{ stroke:0 },
+    vu:{ min:-20, max:3, arc:45, pivot:[0,-14], radius:22, backlight:'#ffc98a', ballistic:{ zeta:0.8, omega:20 },
+         marks:[-20,-10,-7,-5,-3,-2,-1,0,1,2,3] },
+    demo:{ layout:[ { part:'08', x:-14, y:0, link:{ src:1, from:'value' } }, { part:'06', x:28, y:0, aux:true } ] },
+    lightPower:90, lightZ:-11,
+    children:[
+      { id:'08-1', name:'하우징', mat:'abs_black_matte', shape:'rbox', ao:true, explode:0,
+        w:44, h:34, r:1.5, layers:[{z0:-16, z1:-15.2}, {z0:-15.2, z1:0, wall:2.0}] },
+      { id:'08-2', name:'백라이트', mat:'led_die', shape:'rbox', emissive:true, explode:8,
+        w:30, h:1.2, r:0.4, at:[0,-12], layers:[{z0:-12, z1:-11}] },
+      { id:'08-3', name:'눈금판', mat:'scale_plate', shape:'rbox', emissive:true, explode:14,
+        w:39.6, h:29.6, r:0.8, layers:[{z0:-7.4, z1:-7.0}], scale:true },
+      { id:'08-4', name:'회전축', mat:'abs_black_matte', shape:'lathe', at:[0,-14], explode:20,
+        profile:[[0,-4.8],[1.8,-4.8],[2.2,-5.4],[2.2,-7.0],[0,-7.0]] },
+      { id:'08-5', name:'바늘', mat:'abs_black_matte', shape:'rbox', rot:'z', pivot:[-14,-5.4], explode:24,
+        w:0.45, h:26, r:0.2, at:[0,-1], layers:[{z0:-5.6, z1:-5.3}] },
+      { id:'08-6', name:'유리', mat:'glass_ar', shape:'rbox', explode:30,
+        w:40.2, h:30.2, r:1.0, layers:[{z0:-0.9, z1:0}] }
     ],
     pose(state){ return { dz:0 }; }
   },
@@ -4863,8 +4966,8 @@ function create(canvas, opt){
     const P = [], N = [], U = [];
     for (const L of c.layers){
       const w = L.w || c.w, h = L.h || c.h, r = L.r != null ? L.r : c.r;
-      const sh = rrPath(new T.Shape(), w, h, r);
-      if (L.wall) sh.holes.push(rrPath(new T.Path(), w-2*L.wall, h-2*L.wall, Math.max(0.1, r-L.wall)));
+      const sh = rrPath(new T.Shape(), w, h, r, L.x||0, L.y||0);   // 층 위치 오프셋 (파일 탭)
+      if (L.wall) sh.holes.push(rrPath(new T.Path(), w-2*L.wall, h-2*L.wall, Math.max(0.1, r-L.wall), L.x||0, L.y||0));
       const b = L.bevel || 0, dep = (L.z1-L.z0) - 2*b;
       const g = new T.ExtrudeGeometry(sh, b ? { depth:dep, bevelEnabled:true, bevelThickness:b, bevelSize:b, bevelOffset:-b, bevelSegments:3, curveSegments:8 }
                                             : { depth:dep, bevelEnabled:false, curveSegments:8 });
@@ -4926,6 +5029,66 @@ function create(canvas, opt){
     g.fillStyle = gr; g.fillRect(0,0,256,256); return new T.CanvasTexture(c);
   }
 
+  /* ---------- LCD 5×7 점 글꼴 (HD44780 방식) ---------- */
+  const FONT = {
+    '0':[14,17,19,21,25,17,14],'1':[4,12,4,4,4,4,14],'2':[14,17,1,2,4,8,31],'3':[31,2,4,2,1,17,14],'4':[2,6,10,18,31,2,2],
+    '5':[31,16,30,1,1,17,14],'6':[6,8,16,30,17,17,14],'7':[31,1,2,4,8,8,8],'8':[14,17,17,14,17,17,14],'9':[14,17,17,15,1,2,12],
+    'A':[14,17,17,17,31,17,17],'B':[30,17,17,30,17,17,30],'C':[14,17,16,16,16,17,14],'D':[28,18,17,17,17,18,28],'E':[31,16,16,30,16,16,31],
+    'F':[31,16,16,30,16,16,16],'G':[14,17,16,23,17,17,15],'H':[17,17,17,31,17,17,17],'I':[14,4,4,4,4,4,14],'J':[7,2,2,2,2,18,12],
+    'K':[17,18,20,24,20,18,17],'L':[16,16,16,16,16,16,31],'M':[17,27,21,21,17,17,17],'N':[17,17,25,21,19,17,17],'O':[14,17,17,17,17,17,14],
+    'P':[30,17,17,30,16,16,16],'Q':[14,17,17,17,21,18,13],'R':[30,17,17,30,20,18,17],'S':[15,16,16,14,1,1,30],'T':[31,4,4,4,4,4,4],
+    'U':[17,17,17,17,17,17,14],'V':[17,17,17,17,17,10,4],'W':[17,17,17,21,21,21,10],'X':[17,17,10,4,10,17,17],'Y':[17,17,17,10,4,4,4],
+    'Z':[31,1,2,4,8,16,31],':':[0,12,12,0,12,12,0],'.':[0,0,0,0,0,12,12],'-':[0,0,0,31,0,0,0],'/':[0,1,2,4,8,16,0],'+':[0,4,4,31,4,4,0],' ':[0,0,0,0,0,0,0]
+  };
+  function clockText(){ const d = new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+  function drawLCD(n){   // 백라이트 바탕 + 꺼진 점(옅게) + 켜진 점(어둡게: 액정이 빛을 막음)
+    const L = n.part.lcd, E = n.extras.lcd, col = new T.Color(D.C[S.color]), cv = E.cv, DOT = 8, GAP = 2, CW = 5*(DOT+GAP), CH = 7*(DOT+GAP);
+    const padX = 24, padY = 20, sp = (L.cell.pitch - L.cell.w)/L.cell.w*CW;
+    cv.width = Math.round(padX*2 + L.cols*CW + (L.cols-1)*sp); cv.height = Math.round(padY*2 + CH);
+    const g = cv.getContext('2d'), hex = c => '#'+c.getHexString();
+    g.fillStyle = hex(col.clone().multiplyScalar(0.78)); g.fillRect(0,0,cv.width,cv.height);
+    const txt = String(E.text).toUpperCase().padEnd(L.cols).slice(0, L.cols);
+    for (let ci=0; ci<L.cols; ci++){
+      const gl = FONT[txt[ci]] || FONT[' '], x0 = padX + ci*(CW+sp);
+      for (let r=0;r<7;r++) for (let c=0;c<5;c++){
+        const on = (gl[r] >> (4-c)) & 1;
+        g.fillStyle = on ? hex(col.clone().multiplyScalar(0.1)) : hex(col.clone().multiplyScalar(0.7));
+        g.fillRect(x0 + c*(DOT+GAP), padY + r*(DOT+GAP), DOT, DOT);
+      }
+    }
+    E.tex.needsUpdate = true;
+  }
+  function vuAngle(part, dB){   // VU 눈금: 전압 선형 (+3 = 오른쪽 끝, -20 = 왼쪽 끝), 각도는 오른쪽이 +
+    const V = part.vu, x = Math.pow(10, dB/20), x0 = Math.pow(10, V.min/20), x1 = Math.pow(10, V.max/20);
+    return -V.arc + 2*V.arc*(x - x0)/(x1 - x0);
+  }
+  function drawVU(cv, part){   // 눈금판: 크림색 바탕 · 눈금 · 숫자 · 0~+3 빨간 구간 · "VU"
+    const V = part.vu, c = part.children.find(k => k.scale), W = c.w, H = c.h, S2 = 24;
+    cv.width = Math.round(W*S2); cv.height = Math.round(H*S2);
+    const g = cv.getContext('2d'); g.fillStyle = '#f3e7c6'; g.fillRect(0,0,cv.width,cv.height);
+    const px = x => (x + W/2)*S2, py = y => (H/2 - y)*S2, P = { x:V.pivot[0], y:V.pivot[1] }, Rr = V.radius;
+    const pt = (a, r) => [px(P.x + Math.sin(a*Math.PI/180)*r), py(P.y + Math.cos(a*Math.PI/180)*r)];
+    g.lineCap = 'round';
+    const arc = (a0, a1, r, w, color) => { g.strokeStyle = color; g.lineWidth = w*S2; g.beginPath();
+      for (let i=0;i<=40;i++){ const a = a0 + (a1-a0)*i/40, q = pt(a, r); i ? g.lineTo(q[0],q[1]) : g.moveTo(q[0],q[1]); } g.stroke(); };
+    arc(vuAngle(part, V.min), vuAngle(part, 0), Rr, 0.25, '#1b1b1b');
+    arc(vuAngle(part, 0), vuAngle(part, V.max), Rr, 0.25, '#c0262d');
+    arc(vuAngle(part, 0), vuAngle(part, V.max), Rr+0.9, 1.2, '#c0262d');
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const m of V.marks){
+      const a = vuAngle(part, m), red = m > 0, q0 = pt(a, Rr), q1 = pt(a, Rr + 2.2), qt = pt(a, Rr + 4.4);
+      g.strokeStyle = red ? '#c0262d' : '#1b1b1b'; g.lineWidth = 0.3*S2; g.beginPath(); g.moveTo(q0[0],q0[1]); g.lineTo(q1[0],q1[1]); g.stroke();
+      g.fillStyle = red ? '#c0262d' : '#1b1b1b'; g.font = `600 ${2.3*S2}px system-ui, sans-serif`;
+      g.fillText((m > 0 ? '+' : '') + m, qt[0], qt[1]);
+    }
+    g.fillStyle = '#1b1b1b'; g.font = `700 ${4.2*S2}px system-ui, sans-serif`; g.fillText('VU', px(0), py(-4.5));
+  }
+  function taperDb(part, v){   // 페이더 값 → dB (taper 표 선형 보간, 0 = -∞)
+    const t = part.taper; if (!t || v <= 0) return -Infinity;
+    for (let i=0;i<t.length-1;i++){ const a = t[i], b = t[i+1]; if (v <= a[0] && v >= b[0]){ const bd = b[1] < -200 ? -90 : b[1]; return a[1] + (v-a[0])/(b[0]-a[0])*(bd-a[1]); } }
+    return t[0][1];
+  }
+
   /* ---------- 부품 조립 (인스턴스: 한 화면에 부품 여러 개) ----------
      단일 부품: 1개 · bank(11): 같은 부품 N개 + 공유 부품 · demo(10): 주 부품 + 연동 부품 */
   let insts = [], sharedItems = [], panelItem = null;
@@ -4941,7 +5104,7 @@ function create(canvas, opt){
     if (p.demo && p.demo.layout) return { list:p.demo.layout.map(e => Object.assign({}, e)), shared:[] };
     if (p.bank){ const n = p.bank.count, pitch = p.bank.pitch;
       return { list:Array.from({ length:n }, (_, i) => ({ part:id, x:(i-(n-1)/2)*pitch, y:0 })), shared:p.bank.shared || [] }; }
-    if (p.demo) return { list:[{ part:id, x:p.demo.x||0, y:0 }].concat(p.demo.with.map(w => ({ part:w.part, x:w.x, y:w.y||0, link:w.link }))), shared:[] };
+    if (p.demo) return { list:[{ part:id, x:p.demo.x||0, y:0 }].concat(p.demo.with.map(w => ({ part:w.part, x:w.x, y:w.y||0, link:w.link, aux:true }))), shared:[] };
     return { list:[{ part:id, x:0, y:0 }], shared:[] };
   }
   function allItems(visibleOnly){ const a = panelItem ? [panelItem] : []; for (const n of insts) if (!visibleOnly || n.grp.visible) a.push(...n.items); return a.concat(sharedItems); }
@@ -4971,7 +5134,7 @@ function create(canvas, opt){
   }
   function makeItem(grp, c, owner){
     const geo = geoOf(c);
-    const mesh = new T.Mesh(geo, makeMat(c.mat)); mesh.castShadow = mesh.receiveShadow = true; mesh.userData.owner = owner;
+    const mesh = new T.Mesh(geo, makeMat(c.mat)); mesh.castShadow = mesh.receiveShadow = true; mesh.userData.owner = owner; mesh.userData.child = c;
     const fill = new T.Mesh(geo, fillMat(c.mat));
     const holder = new T.Group();   // 회전 중심(pivot)에 놓인 손잡이: 레버·시소·노브 회전
     const pv = c.pivot || [0,0], at = c.at || [0,0];
@@ -4999,11 +5162,13 @@ function create(canvas, opt){
     panelItem = { child:{ id:'panel', name:'패널', mat:'alu_dark_brushed' }, mesh:pm, fill:pf, panel:true };
     for (const it of L.list){
       const part = partOf(it.part, it.variant), grp = new T.Group(); grp.position.set(it.x, it.y, 0); root.add(grp);
-      const inst = { id:it.part, part, grp, link:it.link||null, items:[], extras:{}, st:newState() };
+      const inst = { id:it.part, part, grp, link:it.link||null, aux:!!it.aux, items:[], extras:{}, st:newState() };
+      if (part.light === 'backlight') inst.st.light = inst.st.lightTarget = 1;   // LCD 백라이트: 항상 켜짐
+      if (part.vu) inst.st.light = inst.st.lightTarget = 1;                     // VU 눈금판 백라이트
       if (part.positions || part.detent || part.slideDetent){ inst.st.pos = part.start||0; inst.st.ang = inst.st.angTarget = inst.st.angFrom = posDeg(part, inst.st.pos); }
       if (part.sweep){ inst.st.ang = inst.st.angTarget = inst.st.angFrom = valDeg(part, part.start||0); }   // 연속 노브
       for (const c of part.children) inst.items.push(makeItem(grp, c, inst));
-      const ci = ['toggle','rocker','rotary','knob','slide','fader'].includes(part.type) ? null : capInfo(part);
+      const ci = ['toggle','rocker','rotary','knob','slide','fader','display','meter','folder'].includes(part.type) ? null : capInfo(part);
       if (ci){
         const C = D.L.contact, ct = contactTex(ci.fp, C.spread);
         const cm = new T.MeshBasicMaterial({ map:ct.tex, color:0x000000, transparent:true, opacity:0, depthWrite:false, toneMapped:false });
@@ -5024,6 +5189,22 @@ function create(canvas, opt){
           const dec = new T.Mesh(new T.PlaneGeometry(Lg.size*1.35, Lg.size*1.35), dm);
           dec.position.set(Lg.x||0, Lg.y||0, Lg.z + 0.03); dec.rotation.x = (Lg.tilt||0)*Math.PI/180; dec.renderOrder = 3;
           it.mesh.add(dec); inst.extras.decals.push(dec);
+        }
+      }
+      for (const it of inst.items){   // LCD 글자 화면 · VU 눈금판: 액정 셀/눈금판 위에 붙는 판
+        if (it.child.screen && part.lcd){
+          const L = part.lcd, cv = document.createElement('canvas'), tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
+          const mat = new T.MeshPhysicalMaterial({ map:tex, emissive:0xffffff, emissiveMap:tex, emissiveIntensity:0.9, roughness:0.35, polygonOffset:true, polygonOffsetFactor:-2 });
+          const pl = new T.Mesh(new T.PlaneGeometry(L.screen.w, L.screen.h), mat); pl.position.z = L.screen.z + 0.02; pl.renderOrder = 2;
+          it.mesh.add(pl); inst.extras.decals.push(pl);
+          inst.extras.lcd = { cv, tex, mat, text:L.clock ? clockText() : L.text };
+        }
+        if (it.child.scale && part.vu){
+          const cv = document.createElement('canvas'), tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
+          drawVU(cv, part); tex.needsUpdate = true;
+          const mat = new T.MeshPhysicalMaterial({ map:tex, emissive:0xffffff, emissiveMap:tex, emissiveIntensity:0.55, roughness:0.7, polygonOffset:true, polygonOffsetFactor:-2 });
+          const pl = new T.Mesh(new T.PlaneGeometry(it.child.w, it.child.h), mat); pl.position.z = it.child.layers[0].z1 + 0.02; pl.renderOrder = 2;
+          it.mesh.add(pl); inst.extras.decals.push(pl); inst.extras.vuMat = mat;
         }
       }
       if (part.linearMarks){   // 패널 직선 눈금 (슬라이더 칸 번호 · 페이더 dB)
@@ -5068,10 +5249,20 @@ function create(canvas, opt){
     for (const n of insts) if (n.part.light && n.part.positions) n.st.light = n.st.lightTarget = n.st.pos === 0 ? 1 : 0;
     updateLinks(performance.now(), true);
     applyColor(); applyView(); applyPose(); fit(); requestRender();
+    scheduleClock();
+  }
+  let clockTimer = 0;
+  function scheduleClock(){   // 시간용 LCD: 다음 분이 바뀌는 순간에만 다시 그림 (상시 루프 없음)
+    clearTimeout(clockTimer);
+    if (!insts.some(n => n.part.lcd && n.part.lcd.clock)) return;
+    const d = new Date(), ms = 60000 - (d.getSeconds()*1000 + d.getMilliseconds()) + 50;
+    clockTimer = setTimeout(() => { for (const n of insts) if (n.part.lcd && n.part.lcd.clock && n.extras.lcd){ n.extras.lcd.text = clockText(); drawLCD(n); } requestRender(); scheduleClock(); }, ms);
   }
   function applyColor(){
-    const col = new T.Color(D.C[S.color]);
+    const col0 = new T.Color(D.C[S.color]);
     for (const n of insts){
+      const col = n.part.vu ? new T.Color(n.part.vu.backlight) : col0;   // VU 눈금판 백라이트는 고정 색(약 3000K)
+      if (n.extras.lcd) drawLCD(n);
       for (const it of n.items){
         if (D.M[it.child.mat].tint){   // 꺼진 상태에서도 보이는 렌즈 착색
           it.mesh.material.color = col.clone().multiplyScalar(n.part.offTint!=null ? n.part.offTint : 0.5);
@@ -5106,9 +5297,10 @@ function create(canvas, opt){
         it.mesh.position.set(it.off.x, it.off.y, it.off.z + mz);
         if (c.rot) it.holder.rotation[c.rot] = (st.ang||0)*Math.PI/180;   // 레버·시소(x) · 노브(z) 회전
         if (c.slide) it.mesh.position[c.slide] += st.ang||0;               // 슬라이더(x) · 페이더(y) 직선 이동 (mm)
+        if (c.pick != null && !ex && st.sel === c.pick) it.mesh.position.z += part.lift || 0;   // 선택한 파일이 올라옴
         if (c.deform){ const f = ex ? 1 : 1 + c.deform*(pose.spread||0); it.mesh.scale.x = it.mesh.scale.y = f; }   // 고무 퍼짐
         it.fill.position.copy(it.mesh.position); it.fill.scale.copy(it.mesh.scale);
-        if (c.emissive) it.mesh.material.emissiveIntensity = ({ led_die:6, diffuser:1.6, acrylic_milky:0.55, pc_lens:1.2, silicone_glow:0.6 }[c.mat] || 1) * st.light;
+        if (c.emissive) it.mesh.material.emissiveIntensity = ({ led_die:6, diffuser:1.6, acrylic_milky:0.55, pc_lens:1.2, silicone_glow:0.6, scale_plate:0.35 }[c.mat] || 1) * st.light;
       }
       const depth = Math.max(0, -pose.dz);   // 눌린 깊이(mm)
       if (n.extras.contact){ const prot = Math.max(0, n.capTop - depth); n.extras.contact.material.opacity = D.L.contact.opacity * prot / n.capTop; n.extras.contact.visible = S.view === 'assembly'; }
@@ -5129,7 +5321,7 @@ function create(canvas, opt){
     const side = S.view !== 'assembly', sec = S.view === 'section';
     const sideX = side && D.P[S.part].sideAxis === 'x';   // 위아래로 움직이는 레버·시소: YZ 평면을 측면으로
     root.rotation.set(side ? -Math.PI/2 : 0, side ? 0 : S.rotY*Math.PI/180, sideX ? -Math.PI/2 : 0);
-    for (const n of insts) n.grp.visible = !(side && n.link);   // 분해·단면: 연동용 LED는 숨김 (조립 보기에서만 표시)
+    for (const n of insts) n.grp.visible = !(side && n.aux);   // 분해·단면: 데모용 보조 부품(연동 LED·페이더)은 숨김
     for (const it of allItems()){ it.mesh.material.clippingPlanes = sec ? [clip] : []; it.mesh.material.needsUpdate = true; it.fill.visible = sec; }
     for (const n of insts){ if (n.extras.halo) n.extras.halo.material.clippingPlanes = sec ? [clip] : []; if (n.extras.contact) n.extras.contact.material.clippingPlanes = sec ? [clip] : [];
       for (const dc of n.extras.decals || []){ dc.material.clippingPlanes = sec ? [clip] : []; dc.material.needsUpdate = true; } }
@@ -5157,7 +5349,7 @@ function create(canvas, opt){
     const marks = [];
     const mark = (c, mw) => {   // 번호 풍선: 주 부품(첫 인스턴스)과 공유 부품만
       const zs = c.shape==='helix' ? [c.z0, c.z1] : mechProfiles(c).flat().map(p=>p[1]);
-      const rMax = c.shape==='helix' ? c.r : Math.max(...mechProfiles(c).flat().map(p=>p[0]));
+      const rMax = c.shape==='helix' ? c.r : Math.max(...mechProfiles(c, D.P[S.part].sideAxis === 'x' ? 'y' : null).flat().map(p=>p[0]));   // 세로 보기는 세로 폭 기준
       const zc = (Math.min(...zs)+Math.max(...zs))/2 + c.explode, at = c.at || [0,0];
       const v = (D.P[S.part].sideAxis === 'x' ? new T.Vector3(at[0], rMax, zc) : new T.Vector3(rMax + at[0], at[1], zc)).applyMatrix4(mw).project(cam);
       marks.push({ x:(v.x+1)/2*w, y:(1-v.y)/2*h, num:c.id.split('-')[1], name:c.name });
@@ -5185,9 +5377,19 @@ function create(canvas, opt){
   const ROT_TIME = 80;   // 레버·시소·노브 한 칸 이동 시간(ms)
   function valDeg(part, v){ const r = part.range, f = (v - r.min)/(r.max - r.min); return part.sweep.from + (part.sweep.to - part.sweep.from)*f; }
   function degVal(part, a){ const r = part.range, f = (a - part.sweep.from)/(part.sweep.to - part.sweep.from); return r.min + (r.max - r.min)*f; }
-  function setAng(n, a){   // 연속 노브: 회전 범위 안에서 바로 따라감
+  function setAng(n, a){   // 연속 노브·페이더: 범위 안에서 바로 따라감
     const sw = n.part.sweep, lo = Math.min(sw.from, sw.to), hi = Math.max(sw.from, sw.to), st = n.st;
     a = Math.max(lo, Math.min(hi, a)); if (a === st.ang) return;
+    st.ang = st.angFrom = st.angTarget = a; inputT = inputT || performance.now(); updateLinks(performance.now()); requestRender();
+  }
+  function setLevel(n, dB, init){   // VU 바늘 목표: 범위 밖은 끝 멈춤(-20 아래 / +3 위 3°까지)
+    const V = n.part.vu, a = isFinite(dB) ? vuAngle(n.part, Math.max(V.min - 6, Math.min(V.max + 1, dB))) : -V.arc - 3;
+    const tgt = -Math.max(-V.arc - 3, Math.min(V.arc + 3, a));   // 회전은 반시계가 + 이므로 부호 반대
+    n.st.vuTarget = tgt; n.st.levelDb = dB;
+    if (init){ n.st.ang = tgt; n.st.vuV = 0; } else { n.st.vuT = performance.now(); requestRender(); }
+  }
+  function setLid(n, a){   // 폴더 덮개: 끄는 동안 바로 따라감
+    const st = n.st; a = Math.max(0, Math.min(n.part.lid.open, a)); if (a === st.ang) return;
     st.ang = st.angFrom = st.angTarget = a; inputT = inputT || performance.now(); requestRender();
   }
   function posDeg(part, i){
@@ -5197,8 +5399,15 @@ function create(canvas, opt){
   }
   function stepInst(n, now){
     const part = n.part, st = n.st; let busy = false;
+    if (part.vu){   // VU 바늘: 2차 감쇠 (ζ 0.8, ω 20 → 약 300ms에 99%, 넘침 1.5%)
+      const B = part.vu.ballistic, dt = Math.min(0.05, Math.max(0, (now - (st.vuT || now))/1000)); st.vuT = now;
+      const tgt = st.vuTarget != null ? st.vuTarget : st.ang;
+      for (let k=0, m=Math.max(1, Math.ceil(dt/0.004)); k<m; k++){ const h = dt/m; st.vuV = (st.vuV||0) + (B.omega*B.omega*(tgt - st.ang) - 2*B.zeta*B.omega*(st.vuV||0))*h; st.ang += st.vuV*h; }
+      if (Math.abs(tgt - st.ang) > 0.02 || Math.abs(st.vuV||0) > 0.2) busy = true; else { st.ang = tgt; st.vuV = 0; st.vuT = 0; }
+      return busy;
+    }
     if (st.angTarget != null && st.ang !== st.angTarget){
-      const t = Math.min(1, (now - st.angT0)/ROT_TIME); st.ang = st.angFrom + (st.angTarget - st.angFrom)*t;
+      const t = Math.min(1, (now - st.angT0)/(part.lid ? part.lid.time : ROT_TIME)); st.ang = st.angFrom + (st.angTarget - st.angFrom)*t;
       if (t < 1) busy = true; else st.ang = st.angTarget;
     }
     const pd = Math.abs(st.pressTarget - st.pressFrom) * PRESS_TIME * 1000;
@@ -5245,6 +5454,11 @@ function create(canvas, opt){
   let drag = null;   // 레버·노브 드래그 상태
   function dragStart(n, e, h){
     const part = n.part;
+    if (part.type === 'folder'){
+      const c = h.object.userData.child;
+      if (c && c.pick != null){ n.st.sel = n.st.sel === c.pick ? null : c.pick; inputT = performance.now(); requestRender(); return; }   // 파일 탭: 올라옴/내려감
+      drag = { n, x0:e.clientX, y0:e.clientY, ang0:n.st.ang, lid:true }; return;
+    }
     if (part.type === 'rocker'){ const p = n.grp.worldToLocal(h.point.clone()); setPos(n, p.y > 0 ? 0 : 1); return; }   // Ⅰ쪽(+y) 누르면 ON
     const c = screenOf(n), a0 = Math.atan2(-(e.clientY-c.y), e.clientX-c.x);
     drag = { n, x0:e.clientX, y0:e.clientY, pos0:n.st.pos, ang0:n.st.ang, a0, prevA:a0, acc:0, c };
@@ -5257,6 +5471,7 @@ function create(canvas, opt){
   }
   function dragMove(e){
     if (!drag) return; const n = drag.n, part = n.part;
+    if (drag.lid){ setLid(n, drag.ang0 + (e.clientY - drag.y0)*0.9); return; }   // 아래로 끌면 열림
     if (part.type === 'toggle'){
       const dy = drag.y0 - e.clientY, cnt = part.positions.length;   // 화면 위로 끌면 위쪽(0번) 위치
       if (cnt === 2){ if (dy > 10) setPos(n, 0); else if (dy < -10) setPos(n, 1); }
@@ -5282,6 +5497,10 @@ function create(canvas, opt){
   function updateLinks(now, init){   // 연동: 'latched' = 첫 부품이 걸리면 점등 · {src,pos} = src 부품이 pos 위치일 때 점등
     for (const n of insts){
       if (!n.link) continue;
+      if (n.link.from === 'value'){   // VU: 연결된 페이더 값 → dB → 바늘 목표 각도
+        const src = insts[n.link.src], dB = taperDb(src.part, degVal(src.part, src.st.ang));
+        setLevel(n, dB, init); continue;
+      }
       const on = n.link === 'latched' ? insts[0].st.latched : insts[n.link.src].st.pos === n.link.pos;
       if (init){ n.st.light = n.st.lightTarget = on ? 1 : 0; } else lightTo(n, on ? 1 : 0, now);
     }
@@ -5319,11 +5538,16 @@ function create(canvas, opt){
   canvas.addEventListener('pointerdown', e => {
     const h = hitPoint(e); const n = h && h.object.userData.owner; if (!n || downInst || drag) return;
     canvas.setPointerCapture(e.pointerId); e.preventDefault();
-    if (['toggle','rocker','rotary','knob','slide','fader'].includes(n.part.type)){ dragStart(n, e, h); return; }
+    if (['toggle','rocker','rotary','knob','slide','fader','folder'].includes(n.part.type)){ dragStart(n, e, h); return; }
     downInst = n; setPressed(n, true);
   });
   canvas.addEventListener('pointermove', e => { if (drag){ e.preventDefault(); dragMove(e); } });
-  const up = () => { drag = null; if (!downInst) return; const n = downInst; downInst = null; setPressed(n, false); };
+  const up = () => {
+    if (drag && drag.lid){   // 덮개를 놓으면 열림/닫힘 위치로 이동
+      const n = drag.n, L = n.part.lid, st = n.st, now = performance.now();
+      st.angFrom = st.ang; st.angTarget = st.ang > L.snap ? L.open : 0; st.angT0 = now; if (st.angTarget === 0) st.sel = null; requestRender();
+    }
+    drag = null; if (!downInst) return; const n = downInst; downInst = null; setPressed(n, false); };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('lostpointercapture', up);
 
   /* ---------- 크기 변경 · 컨텍스트 손실 복구 ---------- */
@@ -5341,6 +5565,10 @@ function create(canvas, opt){
     setColor(name){ if (!D.C[name]) return; S.color = name; applyColor(); requestRender(); },
     press(on, idx){ setPressed(insts[idx||0], !!on); },          // idx: 같은 화면의 몇 번째 부품 (bank 키 번호)
     setValue(v, idx){ const n = insts[idx||0]; if (n && n.part.sweep){ setAng(n, valDeg(n.part, v)); } },   // 노브 값(0~10)
+    setText(text, idx){ const n = insts[idx||0]; if (n && n.extras.lcd){ n.extras.lcd.text = String(text); drawLCD(n); requestRender(); } },   // LCD 글자
+    setLevel(dB, idx){ const n = idx != null ? insts[idx] : insts.find(x => x.part.vu); if (n && n.part.vu) setLevel(n, dB); },        // VU 레벨(dB)
+    setLid(open, idx){ const n = insts[idx||0]; if (n && n.part.lid){ const st = n.st; st.angFrom = st.ang; st.angTarget = open ? n.part.lid.open : 0; st.angT0 = performance.now(); if (!open) st.sel = null; requestRender(); } },
+    selectFile(k, idx){ const n = insts[idx||0]; if (n && n.part.lid){ n.st.sel = k; requestRender(); } },
     setPos(i, idx){ const n = insts[idx||0]; if (n && (n.part.positions || n.part.detent || n.part.slideDetent)) setPos(n, i); },   // 토글·로커·로터리 위치
     // 외부 점등 신호: 표시등(07)은 이 함수로만 켜짐. 이식한 도구의 스위치·회로 상태가 호출
     setLight(on, idx){
@@ -5352,7 +5580,7 @@ function create(canvas, opt){
       return { part:S.part, view:S.view, rotY:S.rotY, color:S.color, press:st.press, light:st.light, latched:st.latched,
         stroke:p.range.stroke*st.press, pos:st.pos, ang:st.ang,
         keys:insts.map(x => ({ id:x.id, variant:x.part.variantName||null, press:+x.st.press.toFixed(3), latched:x.st.latched, light:x.st.light, link:x.link,
-          pos:x.st.pos, ang:+(x.st.ang||0).toFixed(2), value:x.part.sweep ? +degVal(x.part, x.st.ang).toFixed(2) : null, posName:x.st.pos==null ? null : (x.part.positions ? x.part.positions[x.st.pos].name : String(x.st.pos+1)) })),
+          pos:x.st.pos, ang:+(x.st.ang||0).toFixed(2), sel:x.st.sel==null ? null : x.st.sel, levelDb:x.st.levelDb, text:x.extras.lcd ? x.extras.lcd.text : null, value:x.part.sweep ? +degVal(x.part, x.st.ang).toFixed(2) : null, posName:x.st.pos==null ? null : (x.part.positions ? x.part.positions[x.st.pos].name : String(x.st.pos+1)) })),
         dpr:renderer.getPixelRatio(), frames:stats.frames, lastMs:stats.lastMs,
         inputMs:stats.inputMs, fadeMs:stats.fadeMs, rendering:stats.rendering, ctx:stats.ctx,
         shadowMap:D.L.shadow.mapSize, animFrames:stats.fadeFrames, avgFrameIv:stats.avgIv }; },
@@ -5375,7 +5603,7 @@ return { create, version:'1.0-stage4' };
 <script id="mech-app">
 (function(){
 const $ = id => document.getElementById(id);
-const ready = ['01','03','05','06','07','09','10','11','12','13','14','15','16','17','18'];
+const ready = ['01','02','03','04','05','06','07','08','09','10','11','12','13','14','15','16','17','18'];
 function chip(parent, label, on, fn, dis){ const b = document.createElement('button'); b.className = 'chip'+(on?' on':''); b.textContent = label; if (dis) b.disabled = true; else b.onclick = fn; parent.appendChild(b); return b; }
 function group(parent, list, cur, fn){ const bs = list.map(([v,l]) => chip(parent, l, v===cur, () => { bs.forEach(x=>x.classList.remove('on')); bs[list.findIndex(z=>z[0]===v)].classList.add('on'); fn(v); })); return bs; }
 const tagText = () => `${MECH_PARTS[st.part].name} · ${{assembly:'조립 · 정면 직교 · Y '+st.rot+'°', explode:'분해 · 측면', section:'단면 · 측면 절단'}[st.view]}`;
@@ -5386,7 +5614,6 @@ function syncSig(){ $('sigbox').hidden = MECH_PARTS[st.part].type !== 'indicator
 $('sig').onclick = () => { sigOn = !sigOn; mp.setLight(sigOn); syncSig(); };
 group($('tabs'), ready.map(id => [id, id+' '+MECH_PARTS[id].name]), '01', v => { st.part = v; sigOn = false; mp.setPart(v); syncSig(); $('tag').textContent = tagText(); });
 syncSig();
-chip($('tabs'), '02~18', false, null, true);
 group($('views'), [['assembly','조립'],['explode','분해'],['section','단면']], 'assembly', v => { st.view = v; mp.setView(v); $('tag').textContent = tagText(); });
 group($('rots'), [[1.5,'1.5°'],[3,'3°'],[5,'5°'],[8,'8°']], 3, v => { st.rot = v; mp.setRotY(v); $('tag').textContent = tagText(); });
 Object.entries(MECH_COLORS).forEach(([k,c], i) => {
@@ -5406,10 +5633,14 @@ function show(s){
   const p = MECH_PARTS[s.part];
   $('status').textContent =
     `부품: ${s.part} ${p.name}  (${{indicator:'외부 점등 신호로 켜짐 (setLight)', latch:'누르면 걸림 · 다시 누르면 복귀 · 옆 07 LED 연동', interlock:'하나만 걸림 · 다른 키를 누르면 앞의 키 복귀',
+      display:'측면 LED → 도광판 → 확산층 → 액정 투과 · setText()', meter:'옆 06 페이더를 움직이면 바늘이 따라감 · 300ms', folder:'덮개를 아래로 끌면 열림 · 파일을 탭하면 올라옴',
       toggle:'레버를 위아래로 끌어서 젖힘 · 07 LED 연동', slide:'손잡이를 좌우로 끌면 칸에 걸림', fader:'손잡이를 위아래로 끌면 연속 이동 · dB 눈금', knob:'노브를 돌리듯 끌면 연속으로 돌아감 · 300°', rocker:'Ⅰ쪽이나 ○쪽을 눌러서 전환', rotary:'노브를 돌리듯 끌면 칸마다 걸림'}[p.type] || (p.lightMode==='toggle'?'캡을 누를 때마다 켜짐/꺼짐':p.light?'누르는 동안 점등':'캡을 누르고 있는 동안 동작')})\n`+
     (p.type==='knob' ? `값: ${s.keys[0].value.toFixed(1)} / ${p.range.max}  (${s.keys[0].ang.toFixed(0)}°)\n` : '')+
     (p.type==='fader' ? `값: ${s.keys[0].value.toFixed(3)} · ${dbText(p, s.keys[0].value)} · 위치 ${s.keys[0].ang.toFixed(1)} mm\n` : '')+
     (p.type==='slide' ? `위치: ${s.keys[0].posName}칸 (${s.keys[0].ang.toFixed(1)} mm)\n` : '')+
+    (p.type==='display' ? `표시: ${s.keys.map(k=>'['+k.text+']').join('  ')}\n` : '')+
+    (p.type==='meter' ? `레벨: ${s.keys[0].levelDb==null||!isFinite(s.keys[0].levelDb) ? '-∞' : s.keys[0].levelDb.toFixed(1)} dB · 바늘 ${(-s.keys[0].ang).toFixed(1)}°\n` : '')+
+    (p.type==='folder' ? `덮개: ${s.keys[0].ang.toFixed(0)}° · 선택한 파일: ${s.keys[0].sel==null ? '없음' : (s.keys[0].sel+1)+'번'}\n` : '')+
     (['toggle','rocker','rotary'].includes(p.type)
       ? `위치: ${s.keys.filter(k=>k.id===s.part).map(k=>(k.variant||'기본')+' '+k.posName+' ('+k.ang.toFixed(0)+'°)').join(' · ')}\n`+
         (s.keys.some(k=>k.link) ? `연동 07 LED: ${s.keys.filter(k=>k.link).map(k=>k.light>0.5?'●':'○').join(' ')}\n` : '')+
