@@ -23,7 +23,7 @@ button.chip:disabled{background:transparent;border:1px dashed var(--line);color:
 .sw.on{border-color:#fff}
 #status{background:var(--panel);border-radius:8px;padding:10px 12px;font:11px/1.7 ui-monospace,Menlo,monospace;color:var(--sub);white-space:pre-wrap}
 </style></head><body>
-<header>Inkworks MechParts V1<small>1단계 · 01 · 09</small></header>
+<header>Inkworks MechParts V1<small>2단계 · 01 · 07 · 09</small></header>
 <main>
   <div class="row" id="tabs"></div>
   <div id="stage"><canvas id="cv"></canvas><div class="tag" id="tag"></div></div>
@@ -4287,7 +4287,8 @@ const MECH_MATERIALS = {
   diffuser:         { label:'확산층',                   color:'#f7f7f5', metalness:0.0, roughness:0.9 },
   spring_steel:     { label:'스프링강',                 color:'#9ca2a8', metalness:1.0, roughness:0.30 },
   pcb_green:        { label:'기판',                     color:'#1c3a2c', metalness:0.0, roughness:0.6 },
-  led_die:          { label:'발광체',                   color:'#ffffff', metalness:0.0, roughness:0.4 }
+  led_die:          { label:'발광체',                   color:'#ffffff', metalness:0.0, roughness:0.4 },
+  pc_lens:          { label:'보호 렌즈(폴리카보네이트, 발광색 착색)', color:'#ffffff', metalness:0.0, roughness:0.12, ior:1.58, transmission:0.55, thickness:1.5, clearcoat:0.5, tint:true }
 };
 
 const MECH_LIGHTING = {
@@ -4319,6 +4320,29 @@ const MECH_PARTS = {
         profile:[[0,3.6],[5.5,3.8],[7.0,4.0],[7.6,3.6],[7.8,3.0],[7.8,-1.5],[0,-1.5]] }
     ],
     pose(state){ const s = Math.max(0,Math.min(1,state.press||0)); return { dz:-2.0*s, springTop:-5.4-2.0*s }; }
+  },
+
+  /* ---------- 07 LED (표시등) ---------- */
+  '07': {
+    id:'07', name:'LED', type:'indicator', light:'instant',
+    size:{ w:12, h:12, d:12 },
+    mount:{ hole:'circle', r:6.0, pitch:14 },
+    axis:'z', range:{ stroke:0 },
+    offTint:0.45,                  // 꺼진 렌즈 색: 발광색 × 0.45 (어둡게 착색된 렌즈)
+    lightPower:60, lightZ:-5,      // 함 안쪽 광원 세기·위치
+    children:[
+      { id:'07-1', name:'하우징', mat:'alu_dark_brushed', shape:'lathe', ao:true, explode:0,
+        profile:[[4.6,0],[6.0,0],[6.0,-12],[0,-12],[0,-11],[5.4,-11],[5.4,-0.8],[4.6,-0.8]] },
+      { id:'07-2', name:'발광체', mat:'led_die', shape:'lathe', emissive:true, explode:14,
+        profile:[[0,-8.6],[0.8,-8.8],[1.2,-9.5],[1.2,-11],[0,-11]] },
+      { id:'07-3', name:'반사 구조', mat:'reflector_white', shape:'lathe', ao:true, explode:15.5,
+        profile:[[1.6,-10],[2.1,-10],[5.2,-4.2],[4.7,-4.2]] },
+      { id:'07-4', name:'확산층', mat:'diffuser', shape:'lathe', emissive:true, explode:16.9,
+        profile:[[0,-2.8],[5.2,-2.8],[5.2,-3.4],[0,-3.4]] },
+      { id:'07-5', name:'보호 렌즈', mat:'pc_lens', shape:'lathe', emissive:true, hit:true, explode:18.6,
+        profile:[[0,0],[2.2,-0.25],[3.6,-0.8],[4.3,-1.5],[4.4,-2.0],[4.4,-2.6],[0,-2.6]] }
+    ],
+    pose(state){ return { dz:0, light:state.light||0 }; }
   },
 
   /* ---------- 09 라운드 LED 버튼 ---------- */
@@ -4527,6 +4551,14 @@ function create(canvas, opt){
   }
   function applyColor(){
     const col = new T.Color(D.C[S.color]);
+    const part = D.P[S.part];
+    for (const it of items){
+      if (D.M[it.child.mat] && D.M[it.child.mat].tint){   // 꺼진 상태에서도 보이는 렌즈 착색
+        it.mesh.material.color = col.clone().multiplyScalar(part.offTint!=null ? part.offTint : 0.5);
+        it.mesh.material.attenuationColor = col.clone(); it.mesh.material.attenuationDistance = 2;
+        it.fill.material.color = it.mesh.material.color.clone().multiplyScalar(SECTION_TINT*1.6);   // 단면 절단면도 착색
+      }
+    }
     for (const it of items){ if (it.child.emissive){ it.mesh.material.emissive = col.clone(); if (it.child.mat==='acrylic_milky'){ it.mesh.material.attenuationColor = col.clone(); it.mesh.material.attenuationDistance = 3; } } }
     if (extras.halo) extras.halo.material.color = col.clone();
     if (extras.pl) extras.pl.color = col.clone();
@@ -4542,12 +4574,12 @@ function create(canvas, opt){
       } else it.mesh.position.z = dz;
       it.fill.position.copy(it.mesh.position); it.fill.scale.copy(it.mesh.scale);
       if (c.emissive){
-        const k = { led_die:6, diffuser:1.6, acrylic_milky:0.55 }[c.mat] || 1;
+        const k = { led_die:6, diffuser:1.6, acrylic_milky:0.55, pc_lens:1.2 }[c.mat] || 1;
         it.mesh.material.emissiveIntensity = k*S.light;
       }
     }
     if (extras.halo){ extras.halo.material.opacity = part.halo.strength*S.light; extras.halo.visible = S.view==='assembly' && S.light > 0.001; }
-    if (extras.pl){ extras.pl.intensity = 140*S.light; extras.pl.position.z = -6 + pose.dz + (ex ? 0 : 0); }
+    if (extras.pl){ extras.pl.intensity = (part.lightPower||140)*S.light; extras.pl.position.z = (part.lightZ!=null ? part.lightZ : -6) + pose.dz; }
   }
   function applyView(){
     const side = S.view !== 'assembly', sec = S.view === 'section';
@@ -4608,6 +4640,7 @@ function create(canvas, opt){
     const pd = Math.abs(S.pressTarget - S.pressFrom) * PRESS_TIME * 1000;
     S.press = pd ? S.pressFrom + (S.pressTarget - S.pressFrom)*Math.min(1,(now-S.pressT0)/pd) : S.pressTarget;
     if (S.press !== S.pressTarget) busy = true;
+    if (part.light === 'instant') S.light = S.lightTarget;
     if (part.light === 'fade'){
       const up = S.lightTarget > S.lightFrom, dur = (up ? part.fade.in : part.fade.out)*1000*Math.abs(S.lightTarget - S.lightFrom);
       S.light = dur ? S.lightFrom + (S.lightTarget - S.lightFrom)*Math.min(1,(now-S.lightT0)/dur) : S.lightTarget;
@@ -4635,11 +4668,15 @@ function create(canvas, opt){
     const r = canvas.getBoundingClientRect();
     ndc.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
     ray.setFromCamera(ndc, cam);
-    const movers = items.filter(it => it.child.moves).map(it => it.mesh);
+    const movers = items.filter(it => it.child.moves || it.child.hit).map(it => it.mesh);
     return ray.intersectObjects(movers, false).length > 0;
   }
   function setPressed(on){
     const part = D.P[S.part], now = performance.now(), v = on ? 1 : 0;
+    if (part.type === 'indicator'){   // 07: 누를 때마다 켜짐/꺼짐 전환 (떼는 동작은 무시)
+      if (!on) return;
+      S.lightTarget = S.lightTarget ? 0 : 1; S.light = S.lightTarget; inputT = now; requestRender(); return;
+    }
     if (S.pressTarget === v) return;
     stepAnim(now);
     S.pressFrom = S.press; S.pressTarget = v; S.pressT0 = now;
@@ -4682,7 +4719,7 @@ return { create, version:'1.0-stage1' };
 <script id="mech-app">
 (function(){
 const $ = id => document.getElementById(id);
-const ready = ['01','09'];
+const ready = ['01','07','09'];
 function chip(parent, label, on, fn, dis){ const b = document.createElement('button'); b.className = 'chip'+(on?' on':''); b.textContent = label; if (dis) b.disabled = true; else b.onclick = fn; parent.appendChild(b); return b; }
 function group(parent, list, cur, fn){ const bs = list.map(([v,l]) => chip(parent, l, v===cur, () => { bs.forEach(x=>x.classList.remove('on')); bs[list.findIndex(z=>z[0]===v)].classList.add('on'); fn(v); })); return bs; }
 const tagText = () => `${MECH_PARTS[st.part].name} · ${{assembly:'조립 · 정면 직교 · Y '+st.rot+'°', explode:'분해 · 측면', section:'단면 · 측면 절단'}[st.view]}`;
@@ -4701,9 +4738,10 @@ $('tag').textContent = tagText();
 function show(s){
   const p = MECH_PARTS[s.part];
   $('status').textContent =
-    `부품: ${s.part} ${p.name}  (캡을 누르고 있는 동안 동작)\n`+
+    `부품: ${s.part} ${p.name}  (${p.type==='indicator'?'렌즈를 탭하면 켜짐/꺼짐':'캡을 누르고 있는 동안 동작'})\n`+
     `상태: ${s.press>0.5?'눌림':'대기'} · 스트로크 ${s.stroke.toFixed(2)} / ${p.range.stroke} mm\n`+
-    (p.light ? `점등: ${(s.light*100).toFixed(0)}% · 페이드 ${p.fade.in}s / ${p.fade.out}s · 마지막 페이드 ${s.fadeMs!=null?s.fadeMs.toFixed(0)+' ms':'--'}\n` : '')+
+    (p.light==='fade' ? `점등: ${(s.light*100).toFixed(0)}% · 페이드 ${p.fade.in}s / ${p.fade.out}s · 마지막 페이드 ${s.fadeMs!=null?s.fadeMs.toFixed(0)+' ms':'--'}\n` : '')+
+    (p.light==='instant' ? `점등: ${s.light>0.5?'켜짐':'꺼짐'} · 즉시 점등\n` : '')+
     `렌더: ${s.rendering?'연속(작동 중)':'정지 — 바뀔 때만'} · 누적 ${s.frames}프레임\n`+
     `마지막 프레임(CPU 제출): ${s.lastMs.toFixed(1)} ms · DPR ${s.dpr} · 그림자맵 ${s.shadowMap}\n`+
     `입력→다음 프레임: ${s.inputMs!=null?s.inputMs.toFixed(1)+' ms':'--'}\n`+
