@@ -28,6 +28,10 @@ button.chip:disabled{background:transparent;border:1px dashed var(--line);color:
   <div class="row" id="tabs"></div>
   <div id="stage"><canvas id="cv"></canvas><div class="tag" id="tag"></div></div>
   <div class="row" style="margin-top:12px" id="views"></div>
+  <div id="sigbox" hidden>
+    <div class="lbl">점등 신호 (외부 스위치 역할 · 화면 UI, 부품 아님)</div>
+    <div class="row"><button class="chip" id="sig">꺼짐 — 눌러서 켜기</button></div>
+  </div>
   <div class="lbl">Y축 회전 비교 (조립 보기)</div>
   <div class="row" id="rots"></div>
   <div class="lbl">발광 색 (LCD · LED)</div>
@@ -4324,7 +4328,7 @@ const MECH_PARTS = {
 
   /* ---------- 07 LED (표시등) ---------- */
   '07': {
-    id:'07', name:'LED', type:'indicator', light:'instant',
+    id:'07', name:'LED', type:'indicator', light:'instant',   // 표시등: 스스로 켜지지 않고 외부 신호 setLight(on)로 점등
     size:{ w:12, h:12, d:12 },
     mount:{ hole:'circle', r:6.0, pitch:14 },
     axis:'z', range:{ stroke:0 },
@@ -4339,7 +4343,7 @@ const MECH_PARTS = {
         profile:[[1.6,-10],[2.1,-10],[5.2,-4.2],[4.7,-4.2]] },
       { id:'07-4', name:'확산층', mat:'diffuser', shape:'lathe', emissive:true, explode:16.9,
         profile:[[0,-2.8],[5.2,-2.8],[5.2,-3.4],[0,-3.4]] },
-      { id:'07-5', name:'보호 렌즈', mat:'pc_lens', shape:'lathe', emissive:true, hit:true, explode:18.6,
+      { id:'07-5', name:'보호 렌즈', mat:'pc_lens', shape:'lathe', emissive:true, explode:18.6,
         profile:[[0,0],[2.2,-0.25],[3.6,-0.8],[4.3,-1.5],[4.4,-2.0],[4.4,-2.6],[0,-2.6]] }
     ],
     pose(state){ return { dz:0, light:state.light||0 }; }
@@ -4668,15 +4672,12 @@ function create(canvas, opt){
     const r = canvas.getBoundingClientRect();
     ndc.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
     ray.setFromCamera(ndc, cam);
-    const movers = items.filter(it => it.child.moves || it.child.hit).map(it => it.mesh);
+    const movers = items.filter(it => it.child.moves).map(it => it.mesh);
     return ray.intersectObjects(movers, false).length > 0;
   }
   function setPressed(on){
     const part = D.P[S.part], now = performance.now(), v = on ? 1 : 0;
-    if (part.type === 'indicator'){   // 07: 누를 때마다 켜짐/꺼짐 전환 (떼는 동작은 무시)
-      if (!on) return;
-      S.lightTarget = S.lightTarget ? 0 : 1; S.light = S.lightTarget; inputT = now; requestRender(); return;
-    }
+    if (part.type === 'indicator') return;   // 표시등(07)은 스스로 켜지지 않음 — setLight()로만 점등
     if (S.pressTarget === v) return;
     stepAnim(now);
     S.pressFrom = S.press; S.pressTarget = v; S.pressT0 = now;
@@ -4702,6 +4703,14 @@ function create(canvas, opt){
     setRotY(deg){ S.rotY = deg; applyView(); requestRender(); },
     setColor(name){ if (!D.C[name]) return; S.color = name; applyColor(); requestRender(); },
     press(on){ setPressed(!!on); },
+    // 외부 점등 신호: 표시등(07)은 이 함수로만 켜짐. 이식한 도구의 스위치·회로 상태가 호출
+    setLight(on){
+      const part = D.P[S.part]; if (!part.light) return;
+      const now = performance.now(), v = on ? 1 : 0; if (S.lightTarget === v) return;
+      stepAnim(now); S.lightFrom = S.light; S.lightTarget = v; S.lightT0 = now;
+      if (part.light === 'fade') fadeT0 = now;
+      inputT = now; requestRender();
+    },
     status(){ return { part:S.part, view:S.view, rotY:S.rotY, color:S.color, press:S.press, light:S.light,
       stroke:(D.P[S.part].range.stroke*S.press), dpr:renderer.getPixelRatio(), frames:stats.frames, lastMs:stats.lastMs,
       inputMs:stats.inputMs, fadeMs:stats.fadeMs, rendering:stats.rendering, ctx:stats.ctx,
@@ -4725,7 +4734,11 @@ function group(parent, list, cur, fn){ const bs = list.map(([v,l]) => chip(paren
 const tagText = () => `${MECH_PARTS[st.part].name} · ${{assembly:'조립 · 정면 직교 · Y '+st.rot+'°', explode:'분해 · 측면', section:'단면 · 측면 절단'}[st.view]}`;
 const st = { part:'01', view:'assembly', rot:3 };
 const mp = MechParts.create($('cv'), { part:'01', rotY:3, color:'mint', onStatus:show });
-group($('tabs'), ready.map(id => [id, id+' '+MECH_PARTS[id].name]), '01', v => { st.part = v; mp.setPart(v); $('tag').textContent = tagText(); });
+let sigOn = false;
+function syncSig(){ $('sigbox').hidden = MECH_PARTS[st.part].type !== 'indicator'; $('sig').textContent = sigOn ? '켜짐 — 눌러서 끄기' : '꺼짐 — 눌러서 켜기'; $('sig').classList.toggle('on', sigOn); }
+$('sig').onclick = () => { sigOn = !sigOn; mp.setLight(sigOn); syncSig(); };
+group($('tabs'), ready.map(id => [id, id+' '+MECH_PARTS[id].name]), '01', v => { st.part = v; sigOn = false; mp.setPart(v); syncSig(); $('tag').textContent = tagText(); });
+syncSig();
 chip($('tabs'), '02~18', false, null, true);
 group($('views'), [['assembly','조립'],['explode','분해'],['section','단면']], 'assembly', v => { st.view = v; mp.setView(v); $('tag').textContent = tagText(); });
 group($('rots'), [[1.5,'1.5°'],[3,'3°'],[5,'5°'],[8,'8°']], 3, v => { st.rot = v; mp.setRotY(v); $('tag').textContent = tagText(); });
@@ -4738,7 +4751,7 @@ $('tag').textContent = tagText();
 function show(s){
   const p = MECH_PARTS[s.part];
   $('status').textContent =
-    `부품: ${s.part} ${p.name}  (${p.type==='indicator'?'렌즈를 탭하면 켜짐/꺼짐':'캡을 누르고 있는 동안 동작'})\n`+
+    `부품: ${s.part} ${p.name}  (${p.type==='indicator'?'외부 점등 신호로 켜짐 (setLight)':'캡을 누르고 있는 동안 동작'})\n`+
     `상태: ${s.press>0.5?'눌림':'대기'} · 스트로크 ${s.stroke.toFixed(2)} / ${p.range.stroke} mm\n`+
     (p.light==='fade' ? `점등: ${(s.light*100).toFixed(0)}% · 페이드 ${p.fade.in}s / ${p.fade.out}s · 마지막 페이드 ${s.fadeMs!=null?s.fadeMs.toFixed(0)+' ms':'--'}\n` : '')+
     (p.light==='instant' ? `점등: ${s.light>0.5?'켜짐':'꺼짐'} · 즉시 점등\n` : '')+
