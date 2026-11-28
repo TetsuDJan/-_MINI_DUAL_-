@@ -23,7 +23,7 @@ button.chip:disabled{background:transparent;border:1px dashed var(--line);color:
 .sw.on{border-color:#fff}
 #status{background:var(--panel);border-radius:8px;padding:10px 12px;font:11px/1.7 ui-monospace,Menlo,monospace;color:var(--sub);white-space:pre-wrap}
 </style></head><body>
-<header>Inkworks MechParts V1<small>6단계 · 12종</small></header>
+<header>Inkworks MechParts V1<small>7단계 · 13종</small></header>
 <main>
   <div class="row" id="tabs"></div>
   <div id="stage"><canvas id="cv"></canvas><div class="tag" id="tag"></div></div>
@@ -4344,6 +4344,28 @@ const MECH_PARTS = {
     pose(state){ const s = Math.max(0,Math.min(1,state.press||0)); return { dz:-2.0*s, springTop:-5.4-2.0*s }; }
   },
 
+  /* ---------- 05 노브 ---------- */
+  '05': {
+    id:'05', name:'노브', type:'knob',                      // 돌리듯 끌면 연속 회전 · 300° · 값 0~10
+    size:{ w:22, h:22, d:26 },
+    mount:{ hole:'circle', r:3.9, pitch:32 },
+    axis:'z', range:{ stroke:0, angle:300, min:0, max:10 },
+    sweep:{ from:150, to:-150 },                            // 0 = 7시 방향(+150°), 10 = 5시 방향(-150°)
+    panelMarks:{ r:14.6, dots:11, dot:0.45, color:'#c9ced4' },   // 점 눈금 11개
+    start:0,
+    children:[
+      { id:'05-1', name:'장착 베이스', mat:'tin_steel', shape:'lathe', ao:true, explode:0,
+        profile:[[0,-14],[8.5,-14],[8.5,-6],[3.95,-6],[3.95,-3.4],[0,-3.4]] },
+      { id:'05-2', name:'회전축', mat:'nickel', shape:'lathe', rot:'z', explode:8,
+        profile:[[0,-10],[3.0,-10],[3.0,5.2],[0,5.2]] },
+      { id:'05-3', name:'노브', mat:'knurl_alu', shape:'lathe', moves:true, rot:'z', ao:true, explode:20,
+        profile:[[0,11.7],[5,11.78],[9,11.95],[10.2,11.85],[10.7,11.3],[11,10.4],[11,1.4],[11.4,0.8],[11.4,0.4],[1.6,0.4],[1.6,5.2],[0,5.2]] },
+      { id:'05-4', name:'위치 표시', mat:'abs_white', shape:'rbox', moves:true, rot:'z', explode:20,
+        w:1.2, h:8.6, r:0.4, at:[0,6.1], layers:[{z0:11.6, z1:12.02}] }
+    ],
+    pose(state){ return { dz:0 }; }
+  },
+
   /* ---------- 07 LED (표시등) ---------- */
   '07': {
     id:'07', name:'LED', type:'indicator', light:'instant',   // 표시등: 스스로 켜지지 않고 외부 신호 setLight(on)로 점등
@@ -4905,10 +4927,12 @@ function create(canvas, opt){
     root = new T.Group(); root.userData.gen = gen; scene.add(root);   // gen: 컨텍스트 세대 (복구 전 객체는 삭제 호출 안 함)
     const L = layoutOf(S.part);
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-    for (const it of L.list){ const m = partOf(it.part, it.variant).mount, hw = m.hole==='rect' ? m.w/2 : m.r, hh = m.hole==='rect' ? m.h/2 : m.r;
+    for (const it of L.list){ const pp = partOf(it.part, it.variant), m = pp.mount, M = pp.panelMarks;   // 패널 크기: 구멍 · 부품 외곽 · 눈금 반경 중 큰 것
+      const mk = M ? M.r + (M.size || M.dot*2)*1.3 + 3 : 0;   // 눈금 바깥 여백 3mm
+      const hw = Math.max(Math.max(m.hole==='rect' ? m.w/2 : m.r, pp.size ? pp.size.w/2 : 0) + 10, mk), hh = Math.max(Math.max(m.hole==='rect' ? m.h/2 : m.r, pp.size ? pp.size.h/2 : 0) + 10, mk);   // 부품 외곽 여백 10mm
       x0 = Math.min(x0, it.x-hw); x1 = Math.max(x1, it.x+hw); y0 = Math.min(y0, it.y-hh); y1 = Math.max(y1, it.y+hh); }
-    const cx = (x0+x1)/2, cy = (y0+y1)/2, side = Math.max(x1-x0, y1-y0) + 20;
-    const W = L.list.length > 1 ? (x1-x0)+20 : side, H = L.list.length > 1 ? (y1-y0)+20 : side;
+    const cx = (x0+x1)/2, cy = (y0+y1)/2, side = Math.max(x1-x0, y1-y0);
+    const W = L.list.length > 1 ? (x1-x0) : side, H = L.list.length > 1 ? (y1-y0) : side;
     for (const it of L.list){ it.x -= cx; it.y -= cy; }
     const pm = new T.Mesh(panelGeo(L.list.map(it => ({ x:it.x, y:it.y, m:partOf(it.part, it.variant).mount })), W, H), makeMat('alu_dark_brushed'));
     pm.castShadow = pm.receiveShadow = true; root.add(pm);
@@ -4918,8 +4942,9 @@ function create(canvas, opt){
       const part = partOf(it.part, it.variant), grp = new T.Group(); grp.position.set(it.x, it.y, 0); root.add(grp);
       const inst = { id:it.part, part, grp, link:it.link||null, items:[], extras:{}, st:newState() };
       if (part.positions || part.detent){ inst.st.pos = part.start||0; inst.st.ang = inst.st.angTarget = inst.st.angFrom = posDeg(part, inst.st.pos); }
+      if (part.sweep){ inst.st.ang = inst.st.angTarget = inst.st.angFrom = valDeg(part, part.start||0); }   // 연속 노브
       for (const c of part.children) inst.items.push(makeItem(grp, c, inst));
-      const ci = ['toggle','rocker','rotary'].includes(part.type) ? null : capInfo(part);
+      const ci = ['toggle','rocker','rotary','knob'].includes(part.type) ? null : capInfo(part);
       if (ci){
         const C = D.L.contact, ct = contactTex(ci.fp, C.spread);
         const cm = new T.MeshBasicMaterial({ map:ct.tex, color:0x000000, transparent:true, opacity:0, depthWrite:false, toneMapped:false });
@@ -4942,11 +4967,15 @@ function create(canvas, opt){
           it.mesh.add(dec); inst.extras.decals.push(dec);
         }
       }
-      if (part.panelMarks && part.detent){   // 패널 눈금 인쇄 (로터리 칸 번호)
-        const M = part.panelMarks, P = (M.r + M.size*1.6)*2, cv = document.createElement('canvas'); cv.width = cv.height = 512;
+      if (part.panelMarks && (part.detent || part.sweep)){   // 패널 눈금 인쇄 (로터리 칸 번호 · 노브 점 눈금)
+        const M = part.panelMarks, P = (M.r + (M.size||M.dot*2)*1.6)*2, cv = document.createElement('canvas'); cv.width = cv.height = 512;
         const g2 = cv.getContext('2d'), sc = 512/P; g2.translate(256,256); g2.fillStyle = M.color; g2.strokeStyle = M.color; g2.lineWidth = 0.35*sc;
         g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.font = `600 ${M.size*sc}px system-ui, sans-serif`;
-        for (let i=0;i<part.detent.count;i++){
+        if (part.sweep) for (let i=0;i<M.dots;i++){   // 점 눈금
+          const a = (part.sweep.from + (part.sweep.to-part.sweep.from)*i/(M.dots-1))*Math.PI/180;
+          g2.beginPath(); g2.arc(-Math.sin(a)*M.r*sc, -Math.cos(a)*M.r*sc, M.dot*sc, 0, Math.PI*2); g2.fill();
+        }
+        if (part.detent) for (let i=0;i<part.detent.count;i++){
           const a = posDeg(part, i)*Math.PI/180, sx = -Math.sin(a), sy = -Math.cos(a);   // 캔버스 y는 아래로
           g2.beginPath(); g2.moveTo(sx*(M.r-M.size*0.9-M.tick)*sc, sy*(M.r-M.size*0.9-M.tick)*sc); g2.lineTo(sx*(M.r-M.size*0.9)*sc, sy*(M.r-M.size*0.9)*sc); g2.stroke();
           g2.fillText(String(i+1), sx*M.r*sc, sy*M.r*sc);
@@ -5081,6 +5110,13 @@ function create(canvas, opt){
   /* ---------- 렌더: 바뀐 것이 있을 때만 ---------- */
   function requestRender(){ if (!raf && !lost) raf = requestAnimationFrame(frame); }
   const ROT_TIME = 80;   // 레버·시소·노브 한 칸 이동 시간(ms)
+  function valDeg(part, v){ const r = part.range, f = (v - r.min)/(r.max - r.min); return part.sweep.from + (part.sweep.to - part.sweep.from)*f; }
+  function degVal(part, a){ const r = part.range, f = (a - part.sweep.from)/(part.sweep.to - part.sweep.from); return r.min + (r.max - r.min)*f; }
+  function setAng(n, a){   // 연속 노브: 회전 범위 안에서 바로 따라감
+    const sw = n.part.sweep, lo = Math.min(sw.from, sw.to), hi = Math.max(sw.from, sw.to), st = n.st;
+    a = Math.max(lo, Math.min(hi, a)); if (a === st.ang) return;
+    st.ang = st.angFrom = st.angTarget = a; inputT = inputT || performance.now(); requestRender();
+  }
   function posDeg(part, i){
     if (part.detent){ const d = part.detent; return (d.count-1)/2*d.step - i*d.step; }   // 1번 = 왼쪽 위, 시계 방향으로 증가
     return part.positions[i].deg;
@@ -5136,8 +5172,8 @@ function create(canvas, opt){
   function dragStart(n, e, h){
     const part = n.part;
     if (part.type === 'rocker'){ const p = n.grp.worldToLocal(h.point.clone()); setPos(n, p.y > 0 ? 0 : 1); return; }   // Ⅰ쪽(+y) 누르면 ON
-    const c = screenOf(n);
-    drag = { n, x0:e.clientX, y0:e.clientY, pos0:n.st.pos, ang0:n.st.ang, a0:Math.atan2(-(e.clientY-c.y), e.clientX-c.x), c };
+    const c = screenOf(n), a0 = Math.atan2(-(e.clientY-c.y), e.clientX-c.x);
+    drag = { n, x0:e.clientX, y0:e.clientY, pos0:n.st.pos, ang0:n.st.ang, a0, prevA:a0, acc:0, c };
   }
   function dragMove(e){
     if (!drag) return; const n = drag.n, part = n.part;
@@ -5145,6 +5181,10 @@ function create(canvas, opt){
       const dy = drag.y0 - e.clientY, cnt = part.positions.length;   // 화면 위로 끌면 위쪽(0번) 위치
       if (cnt === 2){ if (dy > 10) setPos(n, 0); else if (dy < -10) setPos(n, 1); }
       else setPos(n, drag.pos0 - Math.round(dy/24));
+    } else if (part.type === 'knob'){   // 각도를 조금씩 누적 (한 바퀴 가까이 돌려도 안 튐)
+      const a = Math.atan2(-(e.clientY-drag.c.y), e.clientX-drag.c.x);
+      let d = (a - drag.prevA)*180/Math.PI; if (d > 180) d -= 360; if (d < -180) d += 360;
+      drag.prevA = a; drag.acc += d; setAng(n, drag.ang0 + drag.acc);
     } else if (part.type === 'rotary'){
       let da = (Math.atan2(-(e.clientY-drag.c.y), e.clientX-drag.c.x) - drag.a0)*180/Math.PI;
       if (da > 180) da -= 360; if (da < -180) da += 360;
@@ -5194,7 +5234,7 @@ function create(canvas, opt){
   canvas.addEventListener('pointerdown', e => {
     const h = hitPoint(e); const n = h && h.object.userData.owner; if (!n || downInst || drag) return;
     canvas.setPointerCapture(e.pointerId); e.preventDefault();
-    if (['toggle','rocker','rotary'].includes(n.part.type)){ dragStart(n, e, h); return; }
+    if (['toggle','rocker','rotary','knob'].includes(n.part.type)){ dragStart(n, e, h); return; }
     downInst = n; setPressed(n, true);
   });
   canvas.addEventListener('pointermove', e => { if (drag){ e.preventDefault(); dragMove(e); } });
@@ -5215,6 +5255,7 @@ function create(canvas, opt){
     setRotY(deg){ S.rotY = deg; applyView(); requestRender(); },
     setColor(name){ if (!D.C[name]) return; S.color = name; applyColor(); requestRender(); },
     press(on, idx){ setPressed(insts[idx||0], !!on); },          // idx: 같은 화면의 몇 번째 부품 (bank 키 번호)
+    setValue(v, idx){ const n = insts[idx||0]; if (n && n.part.sweep){ setAng(n, valDeg(n.part, v)); } },   // 노브 값(0~10)
     setPos(i, idx){ const n = insts[idx||0]; if (n && (n.part.positions || n.part.detent)) setPos(n, i); },   // 토글·로커·로터리 위치
     // 외부 점등 신호: 표시등(07)은 이 함수로만 켜짐. 이식한 도구의 스위치·회로 상태가 호출
     setLight(on, idx){
@@ -5226,7 +5267,7 @@ function create(canvas, opt){
       return { part:S.part, view:S.view, rotY:S.rotY, color:S.color, press:st.press, light:st.light, latched:st.latched,
         stroke:p.range.stroke*st.press, pos:st.pos, ang:st.ang,
         keys:insts.map(x => ({ id:x.id, variant:x.part.variantName||null, press:+x.st.press.toFixed(3), latched:x.st.latched, light:x.st.light, link:x.link,
-          pos:x.st.pos, ang:+(x.st.ang||0).toFixed(2), posName:x.st.pos==null ? null : (x.part.positions ? x.part.positions[x.st.pos].name : String(x.st.pos+1)) })),
+          pos:x.st.pos, ang:+(x.st.ang||0).toFixed(2), value:x.part.sweep ? +degVal(x.part, x.st.ang).toFixed(2) : null, posName:x.st.pos==null ? null : (x.part.positions ? x.part.positions[x.st.pos].name : String(x.st.pos+1)) })),
         dpr:renderer.getPixelRatio(), frames:stats.frames, lastMs:stats.lastMs,
         inputMs:stats.inputMs, fadeMs:stats.fadeMs, rendering:stats.rendering, ctx:stats.ctx,
         shadowMap:D.L.shadow.mapSize, animFrames:stats.fadeFrames, avgFrameIv:stats.avgIv }; },
@@ -5246,7 +5287,7 @@ return { create, version:'1.0-stage4' };
 <script id="mech-app">
 (function(){
 const $ = id => document.getElementById(id);
-const ready = ['01','07','09','10','11','12','13','14','15','16','17','18'];
+const ready = ['01','05','07','09','10','11','12','13','14','15','16','17','18'];
 function chip(parent, label, on, fn, dis){ const b = document.createElement('button'); b.className = 'chip'+(on?' on':''); b.textContent = label; if (dis) b.disabled = true; else b.onclick = fn; parent.appendChild(b); return b; }
 function group(parent, list, cur, fn){ const bs = list.map(([v,l]) => chip(parent, l, v===cur, () => { bs.forEach(x=>x.classList.remove('on')); bs[list.findIndex(z=>z[0]===v)].classList.add('on'); fn(v); })); return bs; }
 const tagText = () => `${MECH_PARTS[st.part].name} · ${{assembly:'조립 · 정면 직교 · Y '+st.rot+'°', explode:'분해 · 측면', section:'단면 · 측면 절단'}[st.view]}`;
@@ -5270,7 +5311,8 @@ function show(s){
   const p = MECH_PARTS[s.part];
   $('status').textContent =
     `부품: ${s.part} ${p.name}  (${{indicator:'외부 점등 신호로 켜짐 (setLight)', latch:'누르면 걸림 · 다시 누르면 복귀 · 옆 07 LED 연동', interlock:'하나만 걸림 · 다른 키를 누르면 앞의 키 복귀',
-      toggle:'레버를 위아래로 끌어서 젖힘 · 07 LED 연동', rocker:'Ⅰ쪽이나 ○쪽을 눌러서 전환', rotary:'노브를 돌리듯 끌면 칸마다 걸림'}[p.type] || (p.lightMode==='toggle'?'캡을 누를 때마다 켜짐/꺼짐':p.light?'누르는 동안 점등':'캡을 누르고 있는 동안 동작')})\n`+
+      toggle:'레버를 위아래로 끌어서 젖힘 · 07 LED 연동', knob:'노브를 돌리듯 끌면 연속으로 돌아감 · 300°', rocker:'Ⅰ쪽이나 ○쪽을 눌러서 전환', rotary:'노브를 돌리듯 끌면 칸마다 걸림'}[p.type] || (p.lightMode==='toggle'?'캡을 누를 때마다 켜짐/꺼짐':p.light?'누르는 동안 점등':'캡을 누르고 있는 동안 동작')})\n`+
+    (p.type==='knob' ? `값: ${s.keys[0].value.toFixed(1)} / ${p.range.max}  (${s.keys[0].ang.toFixed(0)}°)\n` : '')+
     (['toggle','rocker','rotary'].includes(p.type)
       ? `위치: ${s.keys.filter(k=>k.id===s.part).map(k=>(k.variant||'기본')+' '+k.posName+' ('+k.ang.toFixed(0)+'°)').join(' · ')}\n`+
         (s.keys.some(k=>k.link) ? `연동 07 LED: ${s.keys.filter(k=>k.link).map(k=>k.light>0.5?'●':'○').join(' ')}\n` : '')+
