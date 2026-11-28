@@ -23,7 +23,7 @@ button.chip:disabled{background:transparent;border:1px dashed var(--line);color:
 .sw.on{border-color:#fff}
 #status{background:var(--panel);border-radius:8px;padding:10px 12px;font:11px/1.7 ui-monospace,Menlo,monospace;color:var(--sub);white-space:pre-wrap}
 </style></head><body>
-<header>Inkworks MechParts V1<small>4단계 · 01 · 07 · 09 · 10 · 11 · 12</small></header>
+<header>Inkworks MechParts V1<small>5단계 · 9종</small></header>
 <main>
   <div class="row" id="tabs"></div>
   <div id="stage"><canvas id="cv"></canvas><div class="tag" id="tag"></div></div>
@@ -4279,6 +4279,9 @@ void main() {
  *   helix  : 스프링. r(코일 반경), wire(선 반경), turns, z0, z1
  *   rbox   : 사각(둥근 모서리) 층 쌓기. w·h(가로·세로), r(모서리 반경), layers=[{z0,z1,wall?,bevel?}]
  *            wall이 있으면 테두리 벽만(속 빈 사각 링), 없으면 꽉 찬 판. bevel은 윗모서리 모따기
+ *            층마다 w·h 따로 지정 가능, taper는 위로 갈수록 줄어드는 비율(키캡 옆면)
+ *   compress: 압축되는 부품(스프링·고무 돔). pose의 springTop 또는 scale[id]로 높이 비율
+ *   deform  : 눌릴 때 옆으로 퍼지는 비율(고무)   legend: 윗면 인쇄 글자
  * 각 하위 부품
  *   moves  : true면 pose(state)의 dz를 따름
  *   explode: 분해 보기에서 +Z 방향 벌림 거리 (함은 0, 안쪽 부품부터 위로 쌓임)
@@ -4295,6 +4298,9 @@ const MECH_MATERIALS = {
   pcb_green:        { label:'기판',                     color:'#1c3a2c', metalness:0.0, roughness:0.6 },
   led_die:          { label:'발광체',                   color:'#ffffff', metalness:0.0, roughness:0.4 },
   abs_white:        { label:'백색 ABS (표시 띠)',       color:'#e8e8e3', metalness:0.0, roughness:0.5 },
+  silicone_glow:    { label:'반투명 실리콘 고무',       color:'#d6dfdc', metalness:0.0, roughness:0.65, transmission:0.25, thickness:4.0 },
+  tin_steel:        { label:'주석 도금 강판(택트 프레임)', color:'#b9bec4', metalness:1.0, roughness:0.35 },
+  pbt_gray:         { label:'PBT 키캡(밝은 회색)',      color:'#c6c9cc', metalness:0.0, roughness:0.72 },
   pc_lens:          { label:'보호 렌즈(폴리카보네이트, 발광색 착색)', color:'#ffffff', metalness:0.0, roughness:0.12, ior:1.58, transmission:0.55, thickness:1.5, clearcoat:0.5, tint:true }
 };
 
@@ -4425,6 +4431,76 @@ const MECH_PARTS = {
     pose(state){ const s = Math.max(0,Math.min(1,state.press||0)); return { dz:-1.5*s, springTop:-6-1.5*s, light:state.light||0 }; }
   },
 
+  /* ---------- 13 고무 패드 ---------- */
+  '13': {
+    id:'13', name:'고무 패드', type:'momentary', light:'instant',   // 깊고 부드러운 눌림 · 누르는 동안 발광
+    size:{ w:22, h:22, d:15 },
+    mount:{ hole:'rect', w:22, h:22, r:1.5, pitch:25 },   // 패드(20) 둘레 1mm 틈: 눌려서 4% 퍼져도 패널에 닿지 않음
+    axis:'z', range:{ stroke:3.0 },
+    lightSource:'07', lightPower:120, lightZ:-5,
+    halo:{ strength:0.30, shape:'rect', w:20, h:20, r:2.5, spread:11 },
+    children:[
+      { id:'13-1', name:'하우징(사각 함)', mat:'alu_dark_brushed', shape:'rbox', ao:true, explode:0,
+        w:22, h:22, r:1.5, layers:[{z0:-11, z1:-10}, {z0:-10, z1:0, wall:0.4}] },
+      { id:'13-2', name:'기판', mat:'pcb_green', shape:'rbox', explode:13,
+        w:21.2, h:21.2, r:1.2, layers:[{z0:-10, z1:-9}] },
+      { id:'13-3', name:'발광체', mat:'led_die', shape:'lathe', emissive:true, explode:15.5,
+        profile:[[0,-8.0],[0.7,-8.15],[1.1,-8.6],[1.1,-9],[0,-9]] },
+      { id:'13-4', name:'고무 돔', mat:'silicone_glow', shape:'rbox', compress:true, explode:19,
+        w:18, h:18, r:2.0, layers:[{z0:-9, z1:-1, wall:0.6}] },
+      { id:'13-5', name:'확산층', mat:'diffuser', shape:'rbox', moves:true, emissive:true, explode:21,
+        w:16.6, h:16.6, r:1.5, layers:[{z0:-1.6, z1:-1.0}] },
+      { id:'13-6', name:'고무 패드', mat:'silicone_glow', shape:'rbox', moves:true, emissive:true, deform:0.04, explode:24,
+        w:20, h:20, r:2.5, layers:[{z0:-1, z1:4, bevel:1.2}] }
+    ],
+    pose(state){ const s = Math.max(0,Math.min(1,state.press||0));
+      return { dz:-3.0*s, scale:{ '13-4':(8-3*s)/8 }, spread:s, light:state.light||0 }; }
+  },
+
+  /* ---------- 14 택트 스위치 ---------- */
+  '14': {
+    id:'14', name:'택트 스위치', type:'momentary',           // 6×6 · 짧은 스트로크 · 금속 돔이 딸깍 꺾임
+    size:{ w:6, h:6, d:9 },
+    mount:{ hole:'circle', r:2.0, pitch:10 },
+    axis:'z', range:{ stroke:0.25 },
+    children:[
+      { id:'14-1', name:'기판', mat:'pcb_green', shape:'rbox', explode:-3,
+        w:12, h:12, r:0.5, layers:[{z0:-7.5, z1:-6.5}] },
+      { id:'14-2', name:'본체', mat:'abs_black_matte', shape:'rbox', ao:true, explode:0,
+        w:6, h:6, r:0.3, layers:[{z0:-6.5, z1:-4.2}] },
+      { id:'14-3', name:'금속 돔', mat:'tin_steel', shape:'lathe', compress:true, explode:6,
+        profile:[[0,-5.3],[1.6,-5.55],[2.4,-6.0],[2.6,-6.0],[1.7,-5.4],[0,-5.15]] },
+      { id:'14-4', name:'금속 프레임', mat:'tin_steel', shape:'rbox', explode:8,
+        w:6.2, h:6.2, r:0.3, layers:[{z0:-4.2, z1:-3.6, wall:1.0}] },
+      { id:'14-5', name:'액추에이터', mat:'abs_black_matte', shape:'lathe', moves:true, ao:true, explode:11,
+        profile:[[0,1.5],[1.5,1.5],[1.75,1.25],[1.75,-4.0],[2.6,-4.0],[2.6,-4.5],[0,-4.5]] }
+    ],
+    pose(state){ const s = Math.max(0,Math.min(1,state.press||0));
+      return { dz:-0.25*s, scale:{ '14-3': s > 0.6 ? 0.35 : 1 } }; }   // 60% 지점에서 돔이 꺾임(딸깍)
+  },
+
+  /* ---------- 15 키캡 버튼 ---------- */
+  '15': {
+    id:'15', name:'키캡 버튼', type:'momentary',             // 축 + 캡 · 긴 스트로크 4mm
+    size:{ w:18, h:18, d:24 },
+    mount:{ hole:'rect', w:14, h:14, r:0.5, pitch:19.05 },
+    axis:'z', range:{ stroke:4.0 },
+    children:[
+      { id:'15-1', name:'하단 하우징', mat:'abs_black_matte', shape:'rbox', ao:true, explode:0,
+        w:14, h:14, r:0.8, layers:[{z0:-11, z1:-10}, {z0:-10, z1:-5.5, wall:1.2}] },
+      { id:'15-2', name:'스프링', mat:'spring_steel', shape:'helix', explode:14, compress:true,
+        r:2.0, wire:0.25, turns:6, z0:-10.5, z1:-1.5 },
+      { id:'15-3', name:'축(스템)', mat:'abs_white', shape:'lathe', moves:true, explode:21,
+        profile:[[2.4,-7],[2.9,-7],[2.9,-2],[1.8,-2],[1.8,4.5],[0,4.5],[0,-1.5],[2.4,-1.5]] },
+      { id:'15-4', name:'상단 하우징', mat:'abs_black_matte', shape:'rbox', ao:true, explode:32,
+        w:14, h:14, r:0.8, layers:[{z0:-5.5, z1:-1.2, wall:1.2}, {z0:-1.2, z1:-0.3, wall:4.5}] },
+      { id:'15-5', name:'키캡', mat:'pbt_gray', shape:'rbox', moves:true, explode:29,
+        w:18, h:18, r:1.5, layers:[{z0:4.5, z1:11, wall:1.2, taper:0.2}, {z0:11, z1:12.5, w:14.4, h:14.4, r:1.6, bevel:0.5}],
+        legend:{ text:'A', size:6.5, color:'#3a3d42', z:12.5 } }
+    ],
+    pose(state){ const s = Math.max(0,Math.min(1,state.press||0)); return { dz:-4.0*s, springTop:-1.5-4.0*s }; }
+  },
+
   /* ---------- 09 라운드 LED 버튼 ---------- */
   '09': {
     id:'09', name:'라운드 LED 버튼', type:'momentary', light:'fade',
@@ -4458,9 +4534,12 @@ const MECH_PARTS = {
 /* 하위 부품의 단면 외곽(폴리곤 목록, (r,z)) — 렌더러·SVG가 같이 씀. rbox는 X축 중앙 절단 */
 function mechProfiles(c){
   if (c.shape === 'lathe') return [c.profile];
-  if (c.shape === 'rbox') return c.layers.map(L => L.wall
-    ? [[c.w/2-L.wall, L.z0],[c.w/2, L.z0],[c.w/2, L.z1],[c.w/2-L.wall, L.z1]]
-    : (L.bevel ? [[0,L.z0],[c.w/2,L.z0],[c.w/2,L.z1-L.bevel],[c.w/2-L.bevel,L.z1],[0,L.z1]] : [[0,L.z0],[c.w/2,L.z0],[c.w/2,L.z1],[0,L.z1]]));
+  if (c.shape === 'rbox') return c.layers.map(L => {
+    const hw = (L.w || c.w)/2, tw = hw*(1-(L.taper||0));   // tw: 윗면 반폭(테이퍼)
+    if (L.wall) return [[hw-L.wall, L.z0],[hw, L.z0],[tw, L.z1],[tw-L.wall, L.z1]];
+    if (L.bevel) return [[0,L.z0],[hw,L.z0],[tw,L.z1-L.bevel],[tw-L.bevel,L.z1],[0,L.z1]];
+    return [[0,L.z0],[hw,L.z0],[tw,L.z1],[0,L.z1]];
+  });
   return [];
 }
 
@@ -4609,12 +4688,18 @@ function create(canvas, opt){
   function rboxGeo(c, aoOn){   // 사각 층 쌓기 → 한 형상으로 합침
     const P = [], N = [], U = [];
     for (const L of c.layers){
-      const sh = rrPath(new T.Shape(), c.w, c.h, c.r);
-      if (L.wall) sh.holes.push(rrPath(new T.Path(), c.w-2*L.wall, c.h-2*L.wall, Math.max(0.1, c.r-L.wall)));
+      const w = L.w || c.w, h = L.h || c.h, r = L.r != null ? L.r : c.r;
+      const sh = rrPath(new T.Shape(), w, h, r);
+      if (L.wall) sh.holes.push(rrPath(new T.Path(), w-2*L.wall, h-2*L.wall, Math.max(0.1, r-L.wall)));
       const b = L.bevel || 0, dep = (L.z1-L.z0) - 2*b;
       const g = new T.ExtrudeGeometry(sh, b ? { depth:dep, bevelEnabled:true, bevelThickness:b, bevelSize:b, bevelOffset:-b, bevelSegments:3, curveSegments:8 }
                                             : { depth:dep, bevelEnabled:false, curveSegments:8 });
       g.translate(0, 0, L.z0 + b);
+      if (L.taper){   // 위로 갈수록 좁아짐 (키캡 옆면)
+        const pa = g.attributes.position;
+        for (let i=0;i<pa.count;i++){ const k = 1 - L.taper*(pa.getZ(i)-L.z0)/(L.z1-L.z0); pa.setXY(i, pa.getX(i)*k, pa.getY(i)*k); }
+        g.computeVertexNormals();
+      }
       P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); U.push(...g.attributes.uv.array); g.dispose();
     }
     const out = new T.BufferGeometry(), col = new Float32Array(P.length);
@@ -4644,7 +4729,7 @@ function create(canvas, opt){
     let best = null, top = -1e9;
     for (const c of part.children){ if (!c.moves) continue; const zs = mechProfiles(c).flat().map(p=>p[1]); const t = Math.max(...zs); if (t > top){ top = t; best = c; } }
     if (!best || top <= 0) return null;
-    const fp = best.shape === 'rbox' ? { w:best.w, h:best.h, r:best.r } : (() => { const R = Math.max(...best.profile.map(p=>p[0])); return { w:R*2, h:R*2, r:R }; })();
+    const fp = best.shape === 'rbox' ? { w:best.w, h:best.h, r:best.r } : (() => { const up = best.profile.filter(p=>p[1] > 0), R = Math.max(...(up.length ? up : best.profile).map(p=>p[0])); return { w:R*2, h:R*2, r:R }; })();
     return { fp, top };
   }
   function haloSize(H){ return H.shape === 'rect' ? (Math.max(H.w,H.h)/2 + H.spread)*2 : H.rOut*2; }
@@ -4717,6 +4802,16 @@ function create(canvas, opt){
         inst.capTop = ci.top;
       }
       for (const it of inst.items) it.base = it.mesh.material.color.clone();
+      inst.extras.decals = [];
+      for (const it of inst.items){ const Lg = it.child.legend; if (!Lg) continue;   // 윗면 인쇄 글자 (캡과 함께 움직임)
+        const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g2 = cv.getContext('2d');
+        g2.fillStyle = Lg.color; g2.textAlign = 'center'; g2.textBaseline = 'middle';
+        g2.font = '600 190px system-ui, -apple-system, "Noto Sans KR", sans-serif'; g2.fillText(Lg.text, 128, 138);
+        const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
+        const dm = new T.MeshPhysicalMaterial({ map:tex, transparent:true, roughness:0.7, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2 });
+        const dec = new T.Mesh(new T.PlaneGeometry(Lg.size*1.35, Lg.size*1.35), dm); dec.position.z = Lg.z + 0.02; dec.renderOrder = 3;
+        it.mesh.add(dec); inst.extras.decals.push(dec);
+      }
       if (part.halo){
         const hm = new T.MeshBasicMaterial({ map:haloTex(part.halo), transparent:true, opacity:0, blending:T.AdditiveBlending, depthWrite:false, toneMapped:false });
         inst.extras.halo = new T.Mesh(new T.PlaneGeometry(haloSize(part.halo), haloSize(part.halo)), hm);
@@ -4756,9 +4851,14 @@ function create(canvas, opt){
         if (c.shape==='helix'){
           const top = c.compress && !ex ? pose.springTop : c.z1;
           it.mesh.position.z = c.z0 + dz; it.mesh.scale.z = (top - c.z0)/(c.z1 - c.z0);
+        } else if (c.compress){   // 고무 돔·금속 돔: 바닥 기준으로 높이 압축
+          const k = !ex && pose.scale && pose.scale[c.id] != null ? pose.scale[c.id] : 1;
+          const z0 = Math.min(...mechProfiles(c).flat().map(p=>p[1]));
+          it.mesh.scale.z = k; it.mesh.position.z = z0*(1-k) + dz;
         } else it.mesh.position.z = dz;
+        if (c.deform){ const f = ex ? 1 : 1 + c.deform*(pose.spread||0); it.mesh.scale.x = it.mesh.scale.y = f; }   // 고무 퍼짐
         it.fill.position.copy(it.mesh.position); it.fill.scale.copy(it.mesh.scale);
-        if (c.emissive) it.mesh.material.emissiveIntensity = ({ led_die:6, diffuser:1.6, acrylic_milky:0.55, pc_lens:1.2 }[c.mat] || 1) * st.light;
+        if (c.emissive) it.mesh.material.emissiveIntensity = ({ led_die:6, diffuser:1.6, acrylic_milky:0.55, pc_lens:1.2, silicone_glow:0.6 }[c.mat] || 1) * st.light;
       }
       const depth = Math.max(0, -pose.dz);   // 눌린 깊이(mm)
       if (n.extras.contact){ const prot = Math.max(0, n.capTop - depth); n.extras.contact.material.opacity = D.L.contact.opacity * prot / n.capTop; n.extras.contact.visible = S.view === 'assembly'; }
@@ -4779,7 +4879,8 @@ function create(canvas, opt){
     const side = S.view !== 'assembly', sec = S.view === 'section';
     root.rotation.set(side ? -Math.PI/2 : 0, side ? 0 : S.rotY*Math.PI/180, 0);
     for (const it of allItems()){ it.mesh.material.clippingPlanes = sec ? [clip] : []; it.mesh.material.needsUpdate = true; it.fill.visible = sec; }
-    for (const n of insts){ if (n.extras.halo) n.extras.halo.material.clippingPlanes = sec ? [clip] : []; if (n.extras.contact) n.extras.contact.material.clippingPlanes = sec ? [clip] : []; }
+    for (const n of insts){ if (n.extras.halo) n.extras.halo.material.clippingPlanes = sec ? [clip] : []; if (n.extras.contact) n.extras.contact.material.clippingPlanes = sec ? [clip] : [];
+      for (const dc of n.extras.decals || []){ dc.material.clippingPlanes = sec ? [clip] : []; dc.material.needsUpdate = true; } }
   }
   function fit(){
     const box = new T.Box3(), rotY = root.rotation.y;
@@ -4890,7 +4991,7 @@ function create(canvas, opt){
     if (st.pressTarget === v) return;
     moveTo(n, v, now);
     if (part.lightMode === 'toggle'){ if (on) lightTo(n, st.lightTarget ? 0 : 1, now); }   // 12: 누를 때마다 전환
-    else if (part.light === 'fade') lightTo(n, v, now);
+    else if (part.light) lightTo(n, v, now);   // 09 페이드 · 13 즉시: 누르는 동안 점등
     inputT = now; requestRender();
   }
   let downInst = null;
@@ -4940,7 +5041,7 @@ return { create, version:'1.0-stage4' };
 <script id="mech-app">
 (function(){
 const $ = id => document.getElementById(id);
-const ready = ['01','07','09','10','11','12'];
+const ready = ['01','07','09','10','11','12','13','14','15'];
 function chip(parent, label, on, fn, dis){ const b = document.createElement('button'); b.className = 'chip'+(on?' on':''); b.textContent = label; if (dis) b.disabled = true; else b.onclick = fn; parent.appendChild(b); return b; }
 function group(parent, list, cur, fn){ const bs = list.map(([v,l]) => chip(parent, l, v===cur, () => { bs.forEach(x=>x.classList.remove('on')); bs[list.findIndex(z=>z[0]===v)].classList.add('on'); fn(v); })); return bs; }
 const tagText = () => `${MECH_PARTS[st.part].name} · ${{assembly:'조립 · 정면 직교 · Y '+st.rot+'°', explode:'분해 · 측면', section:'단면 · 측면 절단'}[st.view]}`;
@@ -4963,7 +5064,7 @@ $('tag').textContent = tagText();
 function show(s){
   const p = MECH_PARTS[s.part];
   $('status').textContent =
-    `부품: ${s.part} ${p.name}  (${{indicator:'외부 점등 신호로 켜짐 (setLight)', latch:'누르면 걸림 · 다시 누르면 복귀 · 옆 07 LED 연동', interlock:'하나만 걸림 · 다른 키를 누르면 앞의 키 복귀'}[p.type] || (p.lightMode==='toggle'?'캡을 누를 때마다 켜짐/꺼짐':'캡을 누르고 있는 동안 동작')})\n`+
+    `부품: ${s.part} ${p.name}  (${{indicator:'외부 점등 신호로 켜짐 (setLight)', latch:'누르면 걸림 · 다시 누르면 복귀 · 옆 07 LED 연동', interlock:'하나만 걸림 · 다른 키를 누르면 앞의 키 복귀'}[p.type] || (p.lightMode==='toggle'?'캡을 누를 때마다 켜짐/꺼짐':p.light?'누르는 동안 점등':'캡을 누르고 있는 동안 동작')})\n`+
     (p.type==='interlock'
       ? `상태: ${s.keys.map((k,i)=>(i+1)+(k.latched?'■':'□')).join(' ')}  (■ 걸림)\n`
       : `상태: ${p.type==='latch' ? (s.latched?'걸림':'복귀')+' · ' : (s.press>0.5?'눌림 · ':'대기 · ')}스트로크 ${s.stroke.toFixed(2)} / ${p.range.stroke} mm${p.range.latch?' (걸림 '+p.range.latch+')':''}\n`)+
