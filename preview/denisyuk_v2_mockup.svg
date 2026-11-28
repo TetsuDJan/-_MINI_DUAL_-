@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" font-family="system-ui,sans-serif">
+<defs>
+<pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="rgba(70,110,160,.07)"/></pattern>
+<pattern id="G" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#g)"/><path d="M100 0H0V100" fill="none" stroke="rgba(70,110,160,.12)"/></pattern>
+<linearGradient id="rb" x1="0" x2="1"><stop offset="0" stop-color="#6a2cff"/><stop offset=".2" stop-color="#2f6dff"/><stop offset=".4" stop-color="#18c8a8"/><stop offset=".55" stop-color="#7be33a"/><stop offset=".72" stop-color="#ffd21f"/><stop offset=".86" stop-color="#ff7a18"/><stop offset="1" stop-color="#e5242f"/></linearGradient>
+<radialGradient id="holo" cx=".45" cy=".45" r=".6"><stop offset="0" stop-color="#b6ff7a" stop-opacity=".95"/><stop offset=".45" stop-color="#3fd88a" stop-opacity=".55"/><stop offset="1" stop-color="#0a2a22" stop-opacity="0"/></radialGradient>
+<linearGradient id="plate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2230"/><stop offset=".5" stop-color="#0c1118"/><stop offset="1" stop-color="#1a2330"/></linearGradient>
+<linearGradient id="glare" x1="0" y1="0" x2="1" y2="1"><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".42" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#161b26"/></marker>
+</defs>
+<rect width="1200" height="820" fill="#f8f9fb"/><rect width="1200" height="820" fill="url(#G)"/>
+<!-- sheet frame -->
+<rect x="10" y="10" width="1180" height="800" fill="none" stroke="#161b26"/>
+<rect x="28" y="28" width="1144" height="764" fill="none" stroke="#161b26" stroke-width="1.5"/>
+<g font-family="ui-monospace,monospace" font-size="10" fill="#8a93a3"><text x="160" y="22">1</text><text x="300" y="22">2</text><text x="440" y="22">3</text><text x="580" y="22">4</text><text x="720" y="22">5</text><text x="860" y="22">6</text><text x="1000" y="22">7</text><text x="1140" y="22">8</text><text x="15" y="140">A</text><text x="15" y="300">B</text><text x="15" y="460">C</text><text x="15" y="620">D</text></g>
+<!-- top bar -->
+<rect x="44" y="42" width="78" height="22" fill="#161b26"/><text x="83" y="57" fill="#fff" font-size="11" font-family="ui-monospace,monospace" text-anchor="middle">FIG. 01</text>
+<text x="132" y="57" font-size="12" font-family="ui-monospace,monospace" fill="#4a5263">Denisyuk reflection plate · 재생 시뮬레이션 · 오프라인</text>
+<g font-size="11" font-family="ui-monospace,monospace" fill="#161b26"><rect x="840" y="47" width="11" height="11" fill="#161b26"/><text x="856" y="57">재생상</text><rect x="910" y="47" width="11" height="11" fill="#161b26"/><text x="926" y="57">광로</text><rect x="966" y="47" width="11" height="11" fill="none" stroke="#161b26"/><text x="982" y="57">유화층 단면</text><rect x="1064" y="47" width="11" height="11" fill="none" stroke="#161b26"/><text x="1080" y="57">고스트</text></g>
+<line x1="44" y1="74" x2="1156" y2="74" stroke="#cfd6e0"/>
+<!-- LEFT column -->
+<text x="44" y="112" font-family="Georgia,serif" font-size="27" fill="#161b26">빛이 <tspan font-style="italic" fill="#e5482f">유리판 속 깊이</tspan>를</text>
+<text x="44" y="142" font-family="Georgia,serif" font-size="27" fill="#161b26">되살리는 방법</text>
+<text x="44" y="166" font-size="12" fill="#4a5263">기록광과 물체광이 유화층 안에서 겹쳐</text><text x="44" y="182" font-size="12" fill="#4a5263">브래그 층을 만들고, 재생광이 그것을 읽습니다.</text>
+<line x1="44" y1="204" x2="318" y2="204" stroke="#161b26" stroke-width="2"/><rect x="44" y="210" width="16" height="16" fill="none" stroke="#161b26"/><text x="52" y="222" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">A</text><text x="68" y="222" font-size="11" font-family="ui-monospace,monospace" letter-spacing="1">IMAGE · DEPTH</text>
+<rect x="44" y="236" width="274" height="54" fill="none" stroke="#161b26" stroke-dasharray="4 3"/><text x="181" y="260" font-size="12" text-anchor="middle" fill="#161b26">이미지 가져오기</text><text x="181" y="277" font-size="10" text-anchor="middle" fill="#8a93a3" font-family="ui-monospace,monospace">JPG · PNG · WEBP</text>
+<g font-size="11" font-family="ui-monospace,monospace"><rect x="44" y="300" width="91" height="22" fill="#161b26"/><text x="89" y="315" fill="#fff" text-anchor="middle">원본</text><rect x="135" y="300" width="91" height="22" fill="none" stroke="#161b26"/><text x="180" y="315" text-anchor="middle">깊이 맵</text><rect x="226" y="300" width="92" height="22" fill="none" stroke="#161b26"/><text x="272" y="315" text-anchor="middle">마스크</text></g>
+<rect x="44" y="330" width="274" height="140" fill="#e9edf2" stroke="#cfd6e0"/>
+<g transform="translate(181 400)"><path d="M0 0m-48 0a48 48 0 1 0 96 0a48 48 0 1 0-96 0" fill="#cdbfa8" stroke="#7d6a52"/><path d="M0 0c0-30 34-30 34 0s-52 40-60 0 40-62 70-20" fill="none" stroke="#7d6a52" stroke-width="2"/></g>
+<text x="44" y="490" font-size="11" fill="#4a5263">깊이 추정: <tspan font-family="ui-monospace,monospace" fill="#161b26">오프라인 근사(휘도+엣지+블러)</tspan></text>
+<text x="44" y="506" font-size="11" fill="#4a5263">브러시로 깊이 직접 보정</text>
+<rect x="44" y="516" width="274" height="5" fill="#cfd6e0"/><rect x="44" y="516" width="140" height="5" fill="#161b26"/><circle cx="184" cy="518" r="6" fill="#fff" stroke="#161b26" stroke-width="1.5"/>
+<!-- CENTER stage: dark plate -->
+<rect x="336" y="88" width="560" height="440" fill="#0b0f15"/>
+<g transform="translate(616 306) rotate(-5) skewY(3)"><rect x="-210" y="-160" width="420" height="320" rx="3" fill="url(#plate)" stroke="#4a5a70"/>
+<ellipse cx="-8" cy="-6" rx="150" ry="120" fill="url(#holo)"/>
+<g fill="none" stroke-width="3" opacity=".9"><path d="M-10 -10c0-48 54-48 54 0s-84 64-96 0 64-100 112-32" stroke="#c9ff8a"/><path d="M-6 -6c0-48 54-48 54 0s-84 64-96 0 64-100 112-32" stroke="#ffd36a" opacity=".55"/><path d="M-14 -14c0-48 54-48 54 0s-84 64-96 0 64-100 112-32" stroke="#4fc6ff" opacity=".5"/></g>
+<rect x="-210" y="-160" width="420" height="320" rx="3" fill="url(#glare)"/>
+<rect x="-210" y="-160" width="420" height="320" rx="3" fill="none" stroke="#8fa4c0" stroke-opacity=".35" stroke-width="3"/></g>
+<text x="350" y="108" font-size="11" font-family="ui-monospace,monospace" fill="#9fb3cc">three.js · WebGL2 · 시점 각도 ±18°</text>
+<rect x="770" y="96" width="114" height="20" fill="none" stroke="#9fb3cc"/><text x="827" y="110" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace" fill="#c9ff8a">λ 재생 532→518 nm</text>
+<text x="350" y="518" font-size="10" font-family="ui-monospace,monospace" fill="#7a8aa0">드래그·공전  핀치·확대  기울이면 브래그 색 이동</text>
+<!-- balloons -->
+<g font-size="11" font-family="ui-monospace,monospace" text-anchor="middle"><line x1="868" y1="160" x2="808" y2="200" stroke="#c9d4e2" stroke-dasharray="3 3"/><circle cx="878" cy="152" r="11" fill="#0b0f15" stroke="#c9d4e2"/><text x="878" y="156" fill="#fff">1</text><line x1="362" y1="430" x2="430" y2="390" stroke="#c9d4e2" stroke-dasharray="3 3"/><circle cx="356" cy="438" r="11" fill="#0b0f15" stroke="#c9d4e2"/><text x="356" y="442" fill="#fff">2</text></g>
+<!-- RIGHT column -->
+<line x1="914" y1="94" x2="1156" y2="94" stroke="#161b26" stroke-width="2"/><rect x="914" y="100" width="16" height="16" fill="none" stroke="#161b26"/><text x="922" y="112" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">B</text><text x="938" y="112" font-size="11" font-family="ui-monospace,monospace" letter-spacing="1">PLATE · LIGHT</text>
+<g font-size="11" fill="#4a5263"><text x="914" y="142">재생광</text>
+<g font-family="ui-monospace,monospace" font-size="10"><rect x="914" y="150" width="60" height="22" fill="none" stroke="#161b26"/><text x="944" y="165" text-anchor="middle" fill="#161b26">Mono</text><rect x="974" y="150" width="60" height="22" fill="none" stroke="#161b26"/><text x="1004" y="165" text-anchor="middle" fill="#161b26">RGB</text><rect x="1034" y="150" width="60" height="22" fill="none" stroke="#161b26"/><text x="1064" y="165" text-anchor="middle" fill="#161b26">White</text><rect x="1094" y="150" width="62" height="22" fill="#161b26"/><text x="1125" y="165" text-anchor="middle" fill="#fff">Prism</text></g>
+<text x="914" y="198">프리즘 재질</text><rect x="1010" y="186" width="146" height="20" fill="none" stroke="#161b26"/><text x="1018" y="200" font-family="ui-monospace,monospace" fill="#161b26">N-BK7 ▾</text>
+<text x="914" y="230">유화층 두께</text><text x="1156" y="230" text-anchor="end" font-family="ui-monospace,monospace" fill="#161b26">7.0 µm</text><rect x="914" y="238" width="242" height="4" fill="#cfd6e0"/><rect x="914" y="238" width="120" height="4" fill="#161b26"/>
+<text x="914" y="266">수축률</text><text x="1156" y="266" text-anchor="end" font-family="ui-monospace,monospace" fill="#161b26">2.5 %</text><rect x="914" y="274" width="242" height="4" fill="#cfd6e0"/><rect x="914" y="274" width="60" height="4" fill="#161b26"/></g>
+<text x="914" y="306" font-size="11" fill="#4a5263">스펙트럼 · 회절 효율</text>
+<rect x="914" y="314" width="242" height="70" fill="#fff" stroke="#cfd6e0"/><rect x="920" y="370" width="230" height="8" fill="url(#rb)"/><path d="M920 368C990 366 1010 330 1030 322s30 40 60 44 50 2 60 2" fill="none" stroke="#161b26" stroke-width="1.5"/>
+<g font-family="ui-monospace,monospace" font-size="10"><rect x="914" y="396" width="118" height="22" fill="none" stroke="#161b26"/><text x="973" y="411" text-anchor="middle">광학 검증</text><rect x="1038" y="396" width="118" height="22" fill="none" stroke="#161b26"/><text x="1097" y="411" text-anchor="middle">시스템 도면</text>
+<rect x="914" y="426" width="242" height="30" fill="#161b26"/><text x="1035" y="445" text-anchor="middle" fill="#fff" font-size="12">기록 데이터 생성</text></g>
+<rect x="914" y="470" width="242" height="58" fill="none" stroke="#161b26"/><line x1="914" y1="490" x2="1156" y2="490" stroke="#161b26"/><text x="922" y="484" font-size="10" font-family="ui-monospace,monospace">TITLE  Denisyuk Plate Lab v2</text><text x="922" y="506" font-size="10" font-family="ui-monospace,monospace" fill="#4a5263">단일 HTML · three.js 내장</text><text x="922" y="520" font-size="10" font-family="ui-monospace,monospace" fill="#4a5263">2026-11-28 · 프로젝트 저장/열기</text>
+<!-- BOTTOM: Inkworks optical bench -->
+<line x1="44" y1="550" x2="1156" y2="550" stroke="#161b26" stroke-width="2"/><rect x="44" y="556" width="16" height="16" fill="none" stroke="#161b26"/><text x="52" y="568" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">C</text><text x="68" y="568" font-size="11" font-family="ui-monospace,monospace" letter-spacing="1">OPTICAL BENCH · 3D (Inkworks 잉크선 렌더, 드래그 공전)</text>
+<g stroke="#161b26" stroke-width="1.6">
+<rect x="70" y="650" width="120" height="44" fill="#eef1f5"/><rect x="190" y="660" width="20" height="24" fill="#c3ccd8"/>
+<path d="M330 700L390 600L450 700Z" fill="#8dbcf2" fill-opacity=".3"/>
+<rect x="640" y="600" width="14" height="140" fill="#8dbcf2" fill-opacity=".3"/><rect x="654" y="600" width="4" height="140" fill="#d39a63"/>
+<ellipse cx="790" cy="670" rx="40" ry="30" fill="#eef1f5"/><path d="M770 670c0-14 20-14 20 0s-24 18-28 0 18-28 32-9" fill="none"/>
+<path d="M1010 650l40 20-40 20Z" fill="#fff"/><circle cx="1000" cy="670" r="18" fill="#fff"/><circle cx="1000" cy="670" r="5" fill="#161b26"/>
+</g>
+<path d="M210 672H360" stroke="#e5482f" stroke-width="2"/>
+<g stroke-width="2" fill="none"><path d="M410 660L640 630" stroke="#6a2cff"/><path d="M412 664L640 650" stroke="#2f6dff"/><path d="M414 668L640 668" stroke="#2fcf6a"/><path d="M416 672L640 688" stroke="#ffc21f"/><path d="M418 676L640 708" stroke="#e5242f"/></g>
+<path d="M658 670H972" stroke="#2fcf6a" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+<g font-size="11" font-family="ui-monospace,monospace" text-anchor="middle" fill="#161b26"><g fill="#fff" stroke="#161b26" stroke-width="1.5"><circle cx="130" cy="616" r="11"/><circle cx="390" cy="584" r="11"/><circle cx="647" cy="584" r="11"/><circle cx="790" cy="624" r="11"/><circle cx="1000" cy="628" r="11"/></g><text x="130" y="620">3</text><text x="390" y="588">4</text><text x="647" y="588">5</text><text x="790" y="628">6</text><text x="1000" y="632">7</text>
+<text x="130" y="716" font-size="10">광원 (Laser/백색)</text><text x="390" y="720" font-size="10">분산 프리즘</text><text x="647" y="760" font-size="10">평판 + 유화층(브래그 층)</text><text x="790" y="716" font-size="10">재생상 (가상 물체)</text><text x="1010" y="716" font-size="10">관찰자 시점</text></g>
+<text x="1156" y="780" text-anchor="end" font-size="10" font-family="ui-monospace,monospace" fill="#8a93a3">목업 · 실제 결과물과 세부는 다를 수 있음</text>
+</svg>
