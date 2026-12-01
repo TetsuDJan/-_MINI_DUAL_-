@@ -1,0 +1,11 @@
+[package]
+name = "tetsus_touch_engine"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Tetsu's Touch offline mastering chain (EQ128 -> MC128 -> AG128 -> -11 LUFS soft knee), ported from the MINI worker"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
